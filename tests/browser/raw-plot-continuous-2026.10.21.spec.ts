@@ -66,7 +66,9 @@ test('large raw tables scroll and select continuously beyond row 20', async ({ p
     'nm\tLong spectrum\n' + Array.from({ length: 1000 }, (_, i) => `${400 + i}\t${1000 - i}`).join('\n'),
   );
   await expect(raw.getByRole('button', { name: '下一页', exact: true })).toHaveCount(0);
-  await expect(raw.locator('tbody tr')).toHaveCount(1001);
+  // Pasting through the last row reserves one blank row for continued entry.
+  await expect(raw.locator('tbody tr')).toHaveCount(1002);
+  await expect(page.getByLabel('原始数据第 1002 行第 1 列', { exact: true })).toHaveValue('');
   await raw.locator('.worksheet-scroll').evaluate((el) => {
     el.scrollTop = el.scrollHeight;
   });

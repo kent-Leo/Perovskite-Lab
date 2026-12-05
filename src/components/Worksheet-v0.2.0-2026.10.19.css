@@ -64,6 +64,34 @@
 .worksheet-tools button:disabled {
   opacity: 0.4;
 }
+.worksheet-batch {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-left: 1px solid #d4dde6;
+  margin-left: 5px;
+  padding-left: 7px;
+}
+.worksheet-batch label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+}
+.worksheet-batch input {
+  width: 65px;
+  min-height: 27px;
+  padding: 3px 5px;
+  border: 1px solid #c6d2df;
+  border-radius: 3px;
+  background: #fff;
+  font-size: 11px;
+}
+.worksheet-batch-hint {
+  color: #875927;
+  font-size: 11px;
+}
 .worksheet-separator {
   width: 1px;
   height: 17px;

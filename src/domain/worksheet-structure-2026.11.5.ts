@@ -7,8 +7,8 @@
 export type WorksheetStructureAction =
   /** 在 index 之前插入 count 行（0 基）。 */
   | { type: 'insert-row'; index: number; count: number }
-  /** 在末尾追加 count 行。 */
-  | { type: 'append-row'; count: number }
+  /** 在末尾追加 count 行；显式批量添加可先保留当前可见空行。 */
+  | { type: 'append-row'; count: number; minimumRows?: number }
   | { type: 'delete-row'; index: number; count: number }
   /** 在 index 之前插入 count 列（0 基）。 */
   | { type: 'insert-column'; index: number; count: number }
@@ -21,6 +21,19 @@ export const STRUCTURE_LIMITS = { count: 200, rows: 100001, columns: 64 };
 export function structureCount(count: number | undefined): number {
   if (!Number.isFinite(count)) return 1;
   return Math.max(1, Math.min(STRUCTURE_LIMITS.count, Math.trunc(count as number)));
+}
+
+/** Only an explicit add command turns previously virtual blank capacity into saved rows. */
+export function padStructureRows<T>(
+  rows: T[],
+  action: WorksheetStructureAction,
+  blank: (index: number) => T,
+): T[] {
+  if (action.type !== 'append-row' || action.minimumRows === undefined) return rows;
+  const target = Math.max(rows.length, action.minimumRows);
+  if (!Number.isSafeInteger(target) || target < 0 || target + structureCount(action.count) > STRUCTURE_LIMITS.rows)
+    throw new Error('工作表已达到行数上限');
+  return [...rows, ...Array.from({ length: target - rows.length }, (_, index) => blank(rows.length + index))];
 }
 
 export function structureAxis(action: WorksheetStructureAction): 'row' | 'column' {

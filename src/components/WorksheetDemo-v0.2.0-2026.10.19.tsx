@@ -7,6 +7,7 @@ import {
   type WorksheetColumn,
 } from '../domain/worksheet-v0.2.0-2026.10.19';
 import { numeric } from '../domain/math';
+import { padStructureRows } from '../domain/worksheet-structure-2026.11.5';
 import '../styles.css';
 
 function WorksheetDemo() {
@@ -61,9 +62,10 @@ function WorksheetDemo() {
         }
         onStructure={(action) => {
           if (action.type === 'append-column' || action.type === 'insert-column') {
+            const count = Math.max(1, Math.min(action.count, 200));
             if (
-              columns.length >= WORKSHEET_LIMITS.columns ||
-              Math.max(6, rows.length) * (columns.length + 1) > WORKSHEET_LIMITS.cells
+              columns.length + count > WORKSHEET_LIMITS.columns ||
+              Math.max(6, rows.length) * (columns.length + count) > WORKSHEET_LIMITS.cells
             ) {
               setNotice('已达到工作表列数或单元格上限');
               return;
@@ -74,16 +76,16 @@ function WorksheetDemo() {
                 : Math.max(0, Math.min(action.index, columns.length));
             setColumns((all) => [
               ...all.slice(0, at),
-              {
-                key: `sample-${all.length}-${at}`,
-                title: `Sample ${all.length - 1}`,
+              ...Array.from({ length: count }, (_, index): WorksheetColumn => ({
+                key: `sample-${all.length}-${at}-${index}`,
+                title: `Sample ${all.length - 1 + index}`,
                 designation: 'Y',
                 type: 'number',
                 unit: 'a.u.',
-              },
+              })),
               ...all.slice(at),
             ]);
-            setRows((all) => all.map((row) => [...row.slice(0, at), '', ...row.slice(at)]));
+            setRows((all) => all.map((row) => [...row.slice(0, at), ...Array.from({ length: count }, () => ''), ...row.slice(at)]));
             setNotice('');
             return;
           }
@@ -103,15 +105,16 @@ function WorksheetDemo() {
             return;
           }
           if (action.type === 'insert-row' || action.type === 'append-row') {
+            const base = padStructureRows(rows, action, () => columns.map(() => ''));
             const at =
               action.type === 'append-row'
-                ? Math.max(6, rows.length)
+                ? base.length
                 : Math.max(0, Math.min(action.index, rows.length));
             const count = Math.max(1, Math.min(action.count, 200));
-            setRows((all) => [
-              ...all.slice(0, at),
+            setRows([
+              ...base.slice(0, at),
               ...Array.from({ length: count }, () => columns.map(() => '')),
-              ...all.slice(at),
+              ...base.slice(at),
             ]);
             return;
           }

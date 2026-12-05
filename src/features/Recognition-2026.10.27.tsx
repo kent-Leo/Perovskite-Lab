@@ -10,6 +10,7 @@ import {
   structureAxis,
   structureCount,
   structureStart,
+  padStructureRows,
   type WorksheetStructureAction,
 } from '../domain/worksheet-structure-2026.11.5';
 import { createSheetWithPayload, type RecognitionSheetPayload } from '../domain/workbook';
@@ -107,10 +108,11 @@ export function Recognition() {
         change({ ...d, rows: d.rows.filter((_, index) => index < start || index >= start + count) });
         return;
       }
-      insertRow(
-        action.type === 'append-row' ? d.rows.length : structureStart(action),
-        structureCount(action.count),
-      );
+      if (action.type === 'append-row') {
+        const blank = () => ({ id: uid(), sample: '', ion: '', replicate: '', batchId: '', values: {} });
+        const padded = padStructureRows(d.rows, action, blank);
+        change({ ...d, rows: [...padded, ...Array.from({ length: structureCount(action.count) }, blank)] });
+      } else insertRow(structureStart(action), structureCount(action.count));
       return;
     }
     if (action.type === 'delete-column') {

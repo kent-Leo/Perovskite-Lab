@@ -36,6 +36,7 @@ import {
 import {
   deleteConfirmMessage,
   needsDeleteConfirm,
+  STRUCTURE_LIMITS,
   structureAxis,
   structureCount,
   structureStart,
@@ -182,7 +183,12 @@ export function Worksheet({
   const selectionOrigin = useRef<'row' | 'column' | 'cell'>('cell');
   const [capacity, setCapacity] = useState(minRows),
     [editing, setEditing] = useState(false),
-    [message, setMessage] = useState('');
+    [message, setMessage] = useState(''),
+    [batchCount, setBatchCount] = useState('10');
+  useEffect(() => {
+    // Empty capacity belongs to one sheet; switching tabs must not carry it across.
+    setCapacity(minRows);
+  }, [activeTabId]);
   // Bumped to re-focus the active cell after toolbar actions that change rows/columns.
   const [focusRequest, setFocusRequest] = useState(0);
   const [historyCounts, setHistoryCounts] = useState({ past: 0, future: 0 });
@@ -192,6 +198,19 @@ export function Worksheet({
     expected: null,
   });
   const height = Math.max(1, rows.length, capacity);
+  const maximumRows = Math.min(
+    WORKSHEET_LIMITS.rows,
+    Math.floor(WORKSHEET_LIMITS.cells / Math.max(1, columns.length)),
+    rowLimit ?? Infinity,
+  );
+  const canGrowRows = allowAddRows && rowLimit === undefined && !!onChange;
+  /** Only reserve visible blank cells; never invent empty measured/calibration records. */
+  function reserveRows(requested: number) {
+    if (!canGrowRows) return height;
+    const next = Math.min(maximumRows, Math.max(height, requested));
+    if (next > height) setCapacity(next);
+    return next;
+  }
   const data = useMemo(
     () => Array.from({ length: height }, (_, r) => columns.map((_, c) => rows[r]?.[c] ?? '')),
     [rows, columns, height],
@@ -395,10 +414,15 @@ export function Worksheet({
   const syncHistory = () =>
     setHistoryCounts({ past: history.current.past.length, future: history.current.future.length });
   function commit(next: string[][], kind: WorksheetChange['kind'], range = selection) {
-    if (rowLimit !== undefined && trimWorksheetRows(next, columns).length > rowLimit)
+    const usedRows = trimWorksheetRows(next, columns).length;
+    if (rowLimit !== undefined && usedRows > rowLimit)
       throw new Error('请通过导入样品添加光谱，样品表不能新增没有光谱数据的行');
-    const editable =
-      rowLimit === undefined ? trimWorksheetRows(next, columns) : next.slice(0, rowLimit);
+    // Preserve explicitly added rows. Only newly reserved virtual capacity may be trimmed.
+    const retainedRows = rowLimit ?? Math.max(rows.length, usedRows);
+    const retainedColumns = next.reduce((width, row) => Math.max(width, row.length), columns.length);
+    const editable = Array.from({ length: retainedRows }, (_, r) =>
+      Array.from({ length: retainedColumns }, (_, c) => next[r]?.[c] ?? ''),
+    );
     next = editable.map((row) =>
       row.map((value, c) =>
         columns[c]?.type === 'checkbox'
@@ -417,9 +441,8 @@ export function Worksheet({
       history.current.past = history.current.past.slice(-limit);
       history.current.future = [];
     }
-    const trimmed = trimWorksheetRows(next, columns);
-    history.current.expected = fingerprintOf(trimmed);
-    onChange(trimmed, { kind, selection: range });
+    history.current.expected = fingerprintOf(next);
+    onChange(next, { kind, selection: range });
     syncHistory();
     setMessage('');
   }
@@ -450,14 +473,16 @@ export function Worksheet({
       next[at.row][at.column] =
         column.type === 'number' ? value : normalizeWorksheetCell(value, column);
       commit(next, 'edit');
+      if (value.trim()) reserveRows(at.row + 2);
     } catch (e) {
       setMessage((e as Error).message);
     }
   }
-  function focusCell(at: CellAddress, extend = false) {
+  function focusCell(at: CellAddress, extend = false, grow = false) {
     selectionOrigin.current = 'cell';
+    const availableHeight = grow ? reserveRows(at.row + 1) : height;
     const next = {
-      row: Math.max(0, Math.min(height - 1, at.row)),
+      row: Math.max(0, Math.min(availableHeight - 1, at.row)),
       column: Math.max(0, Math.min(columns.length - 1, at.column)),
     };
     setSelection((s) => ({ anchor: extend ? s.anchor : next, focus: next }));
@@ -490,6 +515,23 @@ export function Worksheet({
   /** 结构操作是否可用：页面给出的原因优先，其次要求工作表可编辑。 */
   function structureReason(action: WorksheetStructureAction): string | null {
     if (!onStructure) return '当前工作表不支持结构修改';
+    if (!action.type.startsWith('delete')) {
+      const count = action.count;
+      if (!Number.isSafeInteger(count) || count < 1 || count > STRUCTURE_LIMITS.count)
+        return `添加数量须为 1–${STRUCTURE_LIMITS.count} 的整数`;
+      if (structureAxis(action) === 'row') {
+        if (!allowAddRows || rowLimit !== undefined) return '当前工作表不支持新增行';
+        const baseRows = action.type === 'append-row' ? Math.max(rows.length, action.minimumRows ?? 0) : rows.length;
+        if (baseRows + count > maximumRows) return `最多还能添加 ${Math.max(0, maximumRows - baseRows)} 行`;
+      } else {
+        const maxColumns = Math.min(
+          WORKSHEET_LIMITS.columns,
+          Math.floor(WORKSHEET_LIMITS.cells / Math.max(1, height)),
+        );
+        if (columns.length + count > maxColumns)
+          return `最多还能添加 ${Math.max(0, maxColumns - columns.length)} 列`;
+      }
+    }
     return canStructure?.(action) ?? null;
   }
   function runStructure(action: WorksheetStructureAction) {
@@ -527,7 +569,7 @@ export function Worksheet({
       );
       pendingFocus.current = { row: isRow ? next : selection.focus.row, column: isRow ? selection.focus.column : next };
     } else {
-      const from = action.type.startsWith('append') ? last + 1 : start;
+      const from = action.type.startsWith('append') ? (isRow ? Math.max(rows.length, action.type === 'append-row' ? action.minimumRows ?? 0 : 0) : columns.length) : start;
       const to = from + amount - 1;
       setSelection(
         isRow
@@ -678,6 +720,7 @@ export function Worksheet({
         ? preparePaste(text, origin)
         : pasteWorksheetRange(data, columns, origin, text);
       commit(result.rows, 'paste', result.selection);
+      reserveRows(Math.max(result.selection.anchor.row, result.selection.focus.row) + 2);
       setSelection(result.selection);
       setEditing(false);
     } catch (e) {
@@ -776,19 +819,16 @@ export function Worksheet({
     const at = selection.focus;
     if (e.key === 'Tab') {
       e.preventDefault();
-      const index = Math.max(
-        0,
-        Math.min(
-          height * columns.length - 1,
-          at.row * columns.length + at.column + (e.shiftKey ? -1 : 1),
-        ),
-      );
-      focusCell({ row: Math.floor(index / columns.length), column: index % columns.length });
+      const index = Math.max(0, Math.min(
+        (canGrowRows ? maximumRows : height) * columns.length - 1,
+        at.row * columns.length + at.column + (e.shiftKey ? -1 : 1),
+      ));
+      focusCell({ row: Math.floor(index / columns.length), column: index % columns.length }, false, !e.shiftKey);
       return;
     }
     if (e.key === 'Enter') {
       e.preventDefault();
-      focusCell({ ...at, row: at.row + (e.shiftKey ? -1 : 1) });
+      focusCell({ ...at, row: at.row + (e.shiftKey ? -1 : 1) }, false, !e.shiftKey);
       return;
     }
     if (editing) return;
@@ -817,6 +857,11 @@ export function Worksheet({
   const appendColumnReason = canStructure?.({ type: 'append-column', count: 1 });
   const rowTools = !!onStructure && (!insertRowReason || !appendRowReason);
   const columnTools = !!onStructure && (!insertColumnReason || !appendColumnReason);
+  const batchAmount = Number(batchCount);
+  const batchRowAction: WorksheetStructureAction = { type: 'append-row', count: batchAmount, minimumRows: height };
+  const batchColumnAction: WorksheetStructureAction = { type: 'append-column', count: batchAmount };
+  const batchRowReason = structureReason(batchRowAction);
+  const batchColumnReason = structureReason(batchColumnAction);
   // 选区落在不允许插入的位置（例如多探针表的必需列）时，退回到末尾追加，保持旧入口可用。
   const insertRowAction: WorksheetStructureAction = insertRowReason
     ? { type: 'append-row', count: 1 }
@@ -960,6 +1005,31 @@ export function Worksheet({
           <button type="button" onClick={() => runStructure({ type: 'append-column', count: 1 })}>
             <Plus size={14} />列
           </button>
+        )}
+        {onStructure && onChange && (
+          <div className="worksheet-batch" role="group" aria-label="批量添加行列">
+            <label>
+              数量
+              <input
+                aria-label="批量添加数量"
+                type="number"
+                min={1}
+                max={STRUCTURE_LIMITS.count}
+                step={1}
+                value={batchCount}
+                onChange={(e) => setBatchCount(e.target.value)}
+              />
+            </label>
+            <button type="button" disabled={!!batchRowReason} title={batchRowReason ?? '在表格末尾添加指定数量的行'}
+              onClick={() => runStructure(batchRowAction)}><Plus size={14} />批量添加行</button>
+            <button type="button" disabled={!!batchColumnReason} title={batchColumnReason ?? '在表格末尾添加指定数量的列'}
+              onClick={() => runStructure(batchColumnAction)}><Plus size={14} />批量添加列</button>
+            <span className="worksheet-batch-hint">
+              {!Number.isSafeInteger(batchAmount) || batchAmount < 1 || batchAmount > STRUCTURE_LIMITS.count
+                ? `请输入 1–${STRUCTURE_LIMITS.count} 的整数`
+                : batchColumnReason && columnTools ? batchColumnReason : batchRowReason && rowTools ? batchRowReason : ''}
+            </span>
+          </div>
         )}
         {!isDesktopApp && (columnTools || rowTools) && <span className="worksheet-separator" />}
         {!isDesktopApp && rowTools && (
