@@ -16,6 +16,7 @@ import {
   structureCount,
   structureStart,
   STRUCTURE_LIMITS,
+  padStructureRows,
   type WorksheetStructureAction,
 } from '../domain/worksheet-structure-2026.11.5';
 import {
@@ -207,11 +208,13 @@ export function PasteSpectraTable() {
     const count = structureCount(action.count);
     try {
       if (structureAxis(action) === 'row') {
-        const at = action.type === 'append-row' ? grid.length : start;
+        const padded = padStructureRows(grid, action, () => Array.from({ length: width }, () => ''));
+        const base = padded === grid ? sheet : { ...sheet, grid: padded };
+        const at = action.type === 'append-row' ? padded.length : start;
         const next =
           action.type === 'delete-row'
             ? deleteRawSheetRows(sheet, at, count)
-            : insertRawSheetRows(sheet, at, count);
+            : insertRawSheetRows(base, at, count);
         history.record();
         update({ rawSheet: next });
         setError('');

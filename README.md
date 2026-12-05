@@ -25,6 +25,8 @@ Perovskite-Lab 把这个方向的标准流程内置好了：**Origin 半小时�
 - 📉 **Stern-Volmer 拟合**：猝灭数据一键拟合，猝灭率支持直接录入
 - 🔬 **比率探针分析**：比率荧光探针的数据处理与分析
 - 🎯 **离子筛选与校准**：离子筛选图、线性校准曲线绘制，检测离子种类可自定义
+- 🧮 **浓度反算**：填写线性、指数、对数、幂函数或二次方程参数，生成公式并由响应值反算浓度
+- 📋 **连续录表**：末行录入时自动扩行，支持按指定数量批量新增行或可扩展的数据列
 - 📊 **分组柱状图**：多探针 / 多条件宽表，重复测量 Mean、样本 SD、SEM 与手动误差；每个 Sheet 独立保存，支持 SVG、PNG、PDF 和原始数据 Excel 导出
 - ⚗️ **实验计算**：前驱体摩尔浓度计算、母液稀释计算器、试剂称量
 - 📋 **多工作表管理**：分组管理多组实验数据，本地持久保存；桌面端可存为 `.plab` 项目文件
@@ -52,6 +54,8 @@ npm run test:desktop # 使用当前 Electron 构建做项目文件冒烟测试
 - Spectrum processing (PL / UV-Vis) and publication-ready plots
 - Stern–Volmer quenching fits and ratiometric probe analysis
 - Ion screening charts and linear calibration curves (customizable target ions)
+- Parameter-based concentration inversion for linear, exponential, logarithmic, power and quadratic curves
+- Auto-growing worksheets with batch row and column addition
 - Grouped bars with replicates, sample SD / SEM, editable vector exports and Excel data
 - Precursor concentration and stock-solution dilution calculators
 - Multi-sheet experiment data management — everything stored locally, nothing uploaded
@@ -67,8 +71,9 @@ No installation, no sign-up. Try it live: **https://lab.luzen.org**
 
 ## 📝 开发与更新记录
 
-当前本地开发版本：**v1.2.0**，分支 `feature/v1.2.0-grouped-bar`。线上版本以实际部署为准。
+当前本地开发版本：**v1.3.0**，分支 `featurev1.3.0`。线上版本以实际部署为准。
 
+- [v1.3.0 自动扩行、批量行列与浓度反算（2026.12.6）](docs/自动扩行与浓度反算-v1.3.0-2026.12.6.md)
 - [v1.2.0 分组柱状图使用说明与更新日志（2026.11.6）](docs/分组柱状图-v1.2.0-2026.11.6.md)
 - [v1.1.0 项目文件与表格结构操作（2026.11.5）](docs/项目文件与表格结构操作-2026.11.5.md)
 - [v1.0.0 工作表交互与中西文字体（2026.11.5）](docs/工作表交互与中西文字体-2026.11.5.md)

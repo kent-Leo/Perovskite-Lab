@@ -30,6 +30,7 @@ import {
   structureAxis,
   structureCount,
   structureStart,
+  padStructureRows,
   type WorksheetStructureAction,
 } from '../domain/worksheet-structure-2026.11.5';
 import { sheetChartTitle, type ScreeningSheetPayload } from '../domain/workbook';
@@ -157,7 +158,7 @@ export function Screening({ onImport }: { onImport: () => void }) {
   }
   /** 行结构操作：插入 / 追加 / 删除对象行，同步清理空白参考引用。 */
   function structure(action: WorksheetStructureAction) {
-    const rows = w.objects;
+    const rows = padStructureRows(w.objects, action, (index) => blankObject(index - w.objects.length));
     if (action.type === 'delete-row') {
       const start = structureStart(action);
       const count = structureCount(action.count);
@@ -174,7 +175,7 @@ export function Screening({ onImport }: { onImport: () => void }) {
         ? rows.length
         : Math.max(0, Math.min(structureStart(action), rows.length));
     const count = structureCount(action.count);
-    const added = Array.from({ length: count }, (_, index) => blankObject(index));
+    const added = Array.from({ length: count }, (_, index) => blankObject(rows.length - w.objects.length + index));
     commit({ objects: [...rows.slice(0, at), ...added, ...rows.slice(at)] });
   }
   const canStructure = (action: WorksheetStructureAction) =>

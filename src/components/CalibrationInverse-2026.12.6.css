@@ -1,0 +1,88 @@
+.calibration-inverse .inverse-body {
+  padding: 0 23px 23px;
+}
+.inverse-model-controls,
+.inverse-parameters,
+.inverse-inputs {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.inverse-model-controls > .field,
+.inverse-inputs > .field {
+  flex: 1 1 200px;
+}
+.inverse-model-controls > button,
+.inverse-parameters > button {
+  margin-top: 23px;
+  white-space: nowrap;
+}
+.inverse-template {
+  margin: 20px 0 14px;
+  color: #45654f;
+  font-family: 'Perovskite Lab Serif', 'Perovskite Lab Song', serif;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+.inverse-parameters > .field {
+  flex: 1 1 130px;
+}
+.inverse-formulas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 20px 0;
+  padding: 18px;
+  background: #f2f7f3;
+  border: 1px solid #e0eae2;
+  border-radius: 8px;
+}
+.inverse-formulas span {
+  color: #6a7d6e;
+  font-size: 0.75rem;
+}
+.inverse-formulas p {
+  margin: 8px 0 0;
+  font-family: 'Perovskite Lab Serif', 'Perovskite Lab Song', serif;
+  font-size: 1.15rem;
+  line-height: 1.7;
+  color: #34593e;
+  overflow-wrap: anywhere;
+}
+.inverse-pending {
+  margin: 20px 0;
+}
+.inverse-root-choice {
+  margin-top: 16px;
+}
+.inverse-root-choice > .field {
+  max-width: 340px;
+  margin-top: 12px;
+}
+.inverse-result {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.inverse-result > .metric {
+  padding: 18px 0 10px;
+}
+.inverse-result .metric strong {
+  font-size: 1.6rem;
+}
+.inverse-result > .muted,
+.inverse-result > .notice-note {
+  margin-top: 8px;
+}
+@media (max-width: 700px) {
+  .calibration-inverse .inverse-body {
+    padding: 0 16px 18px;
+  }
+  .inverse-formulas {
+    grid-template-columns: 1fr;
+  }
+  .inverse-model-controls > button,
+  .inverse-parameters > button {
+    margin-top: 0;
+  }
+}

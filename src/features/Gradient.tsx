@@ -13,6 +13,7 @@ import {
   structureAxis,
   structureCount,
   structureStart,
+  padStructureRows,
   type WorksheetStructureAction,
 } from '../domain/worksheet-structure-2026.11.5';
 import { exportExcel } from '../services/download';
@@ -68,7 +69,7 @@ export function Gradient() {
   /** 行结构操作：插入 / 追加 / 删除目标浓度行（以换行保存，空行会被保留）。 */
   function structure(action: WorksheetStructureAction) {
     if (structureAxis(action) === 'column') return;
-    const list = [...targets];
+    const list = [...padStructureRows(targets, action, () => '')];
     if (action.type === 'delete-row') {
       list.splice(structureStart(action), structureCount(action.count));
       commit({ targets: list.join('\n') });

@@ -37,10 +37,13 @@ import {
   structureAxis,
   structureCount,
   structureStart,
+  padStructureRows,
   type WorksheetStructureAction,
 } from '../domain/worksheet-structure-2026.11.5';
 import { sheetChartTitle, type CalibrationSheetPayload } from '../domain/workbook';
 import { exportExcel } from '../services/download';
+import { CalibrationInverse } from '../components/CalibrationInverse-2026.12.6';
+import { createCalibrationInverseState } from '../domain/calibration-inverse-state-2026.12.6';
 
 /** Page default chart title used when a sheet has no title of its own. */
 const BASE_TITLE = '浓度–响应校准曲线';
@@ -74,7 +77,9 @@ function calibrationChart(
   style: ChartStyle,
 ): CalibrationChartResult {
   try {
-    const included = payload.calibration.filter((r) => r.included);
+    const included = payload.calibration.filter(
+      (r) => r.included && (r.concentration.trim() || r.intensity.trim()),
+    );
     // 空 sheet（无校准行或没有任何参与拟合的行）是空状态而不是拟合错误：
     // 图表显示空状态，画廊卡片也不显示错误（LOD 面板另行提示需先完成拟合）。
     if (!included.length)
@@ -234,7 +239,9 @@ export function Calibration({ onImport }: { onImport: () => void }) {
   /** 行结构操作：插入 / 追加 / 删除校准点。 */
   function structure(action: WorksheetStructureAction) {
     if (structureAxis(action) === 'column') return;
-    const rows = w.calibration;
+    const rows = padStructureRows(w.calibration, action, () => ({
+      id: uid(), concentration: '', intensity: '', included: true,
+    }));
     if (action.type === 'delete-row') {
       const start = structureStart(action);
       const count = structureCount(action.count);
@@ -365,6 +372,19 @@ export function Calibration({ onImport }: { onImport: () => void }) {
         </div>
       )}
       {fit && fit.r2 === null && <div className="notice-note">响应值恒定，R² 未定义。</div>}
+      <CalibrationInverse
+        key={wb.activeId}
+        state={w.calInverse ?? createCalibrationInverseState(w.calUnit)}
+        onChange={(calInverse) => update({ calInverse })}
+        unit={w.calUnit}
+        responseLabel={responses[w.calMode]}
+        fittedLine={fit ? {
+          slope: fit.slope,
+          intercept: fit.intercept,
+          min: fit.min,
+          max: fit.max,
+        } : undefined}
+      />
       <div className="calibration-bottom">
         <section className="panel">
           <SectionHead

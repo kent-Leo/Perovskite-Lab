@@ -4,7 +4,7 @@ import {
   type GroupedBarCell, type GroupedBarOptions, type GroupedBarSheet,
   type GroupedErrorMode, type GroupedInputMode, type PlotData,
 } from './types';
-import { structureAxis, structureCount, structureStart, STRUCTURE_LIMITS, type WorksheetStructureAction } from './worksheet-structure-2026.11.5';
+import { structureAxis, structureCount, structureStart, padStructureRows, STRUCTURE_LIMITS, type WorksheetStructureAction } from './worksheet-structure-2026.11.5';
 
 export const emptyGroupedCell = (): GroupedBarCell => ({
   mean: '', sd: '', sem: '', manualError: '', replicates: [],
@@ -109,7 +109,7 @@ export function groupedStructureReason(sheet: GroupedBarSheet, action: Worksheet
       return '至少保留一个数据系列';
     if (action.type !== 'delete-column' && sheet.series.length + count >= STRUCTURE_LIMITS.columns)
       return `最多支持 ${STRUCTURE_LIMITS.columns - 1} 个数据系列`;
-  } else if (action.type !== 'delete-row' && sheet.categories.length + count > STRUCTURE_LIMITS.rows) {
+  } else if (action.type !== 'delete-row' && Math.max(sheet.categories.length, action.type === 'append-row' ? action.minimumRows ?? 0 : 0) + count > STRUCTURE_LIMITS.rows) {
     return '工作表已达到行数上限';
   }
   return null;
@@ -121,8 +121,8 @@ export function structureGrouped(sheet: GroupedBarSheet, action: WorksheetStruct
   if (reason) throw new Error(reason);
   const count = structureCount(action.count);
   if (structureAxis(action) === 'row') {
-    const at = action.type === 'append-row' ? sheet.categories.length : Math.min(structureStart(action), sheet.categories.length);
-    const categories = [...sheet.categories];
+    const categories = [...padStructureRows(sheet.categories, action, () => ({ id: uid(), name: '', cells: {} }))];
+    const at = action.type === 'append-row' ? categories.length : Math.min(structureStart(action), categories.length);
     if (action.type === 'delete-row') categories.splice(at, count);
     else categories.splice(at, 0, ...Array.from({ length: count }, () => ({ id: uid(), name: '', cells: {} })));
     return { ...sheet, categories };

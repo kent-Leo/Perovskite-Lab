@@ -12,6 +12,11 @@ import type {
 } from './types';
 import { asQuenchingInput, defaultRecognition, type RecognitionData } from './recognition-2026.10.27';
 import { syncRawMapping } from './raw-spectra';
+import {
+  createCalibrationInverseState,
+  normalizeCalibrationInverseState,
+  type CalibrationInverseState,
+} from './calibration-inverse-state-2026.12.6';
 
 /**
  * Multi-sheet workbook model shared by the analysis table areas.
@@ -75,6 +80,8 @@ export interface CalibrationSheetPayload {
   lodFactor: 3 | 3.3;
   fitMin: string;
   fitMax: string;
+  /** Parameters and sample response belong to this calibration sheet. */
+  calInverse?: CalibrationInverseState;
 }
 
 export interface GradientSheetPayload {
@@ -122,6 +129,7 @@ export interface WorkbookHost {
   lodFactor: 3 | 3.3;
   fitMin: string;
   fitMax: string;
+  calInverse?: CalibrationInverseState;
   gradient: GradientSettings;
   sheetNames?: Partial<Record<WorkbookId, string>>;
   workbooks?: Partial<Record<WorkbookId, WorkbookState>>;
@@ -182,6 +190,7 @@ export function defaultPayload(
         lodFactor: 3.3,
         fitMin: '',
         fitMax: '',
+        calInverse: createCalibrationInverseState(unit),
       };
     case 'gradient':
       return {
@@ -351,7 +360,15 @@ function repairWorkbook(
       if (!ids.has(id) || id === activeId || !payload || typeof payload !== 'object') continue;
       store[id] = page === 'recognition'
         ? { recognition: asQuenchingInput((payload as RecognitionSheetPayload).recognition ?? defaultRecognition()) }
-        : payload;
+        : page === 'calibration' && (payload as CalibrationSheetPayload).calInverse
+          ? {
+              ...payload,
+              calInverse: normalizeCalibrationInverseState(
+                (payload as CalibrationSheetPayload).calInverse,
+                (payload as CalibrationSheetPayload).calUnit,
+              ),
+            }
+          : payload;
     }
   }
   for (const tab of tabs)
@@ -459,6 +476,9 @@ export function ensureWorkbooks<T extends WorkbookHost>(
   }
   return {
     ...w,
+    ...(w.calInverse
+      ? { calInverse: normalizeCalibrationInverseState(w.calInverse, w.calUnit) }
+      : {}),
     recognition: asQuenchingInput(w.recognition ?? defaultRecognition()),
     rawSheet: normalizeRawSheet(w.rawSheet, w.calUnit),
     workbooks,
@@ -504,6 +524,7 @@ export function capturePayload(w: WorkbookHost, page: WorkbookId): SheetPayload 
         lodFactor: w.lodFactor,
         fitMin: w.fitMin,
         fitMax: w.fitMax,
+        ...(w.calInverse ? { calInverse: w.calInverse } : {}),
       };
     case 'gradient':
       return { gradient: w.gradient };
@@ -552,6 +573,9 @@ export function applyPayload(
         lodFactor: cal.lodFactor,
         fitMin: cal.fitMin,
         fitMax: cal.fitMax,
+        calInverse: cal.calInverse
+          ? normalizeCalibrationInverseState(cal.calInverse, cal.calUnit)
+          : undefined,
       };
     }
     case 'gradient':

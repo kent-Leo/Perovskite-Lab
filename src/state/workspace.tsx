@@ -1,4 +1,5 @@
 import { normalizeConcentrationUnit } from '../domain/math';
+import { createCalibrationInverseState } from '../domain/calibration-inverse-state-2026.12.6';
 import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import {
   defaultStyle,
@@ -115,6 +116,7 @@ export function demoWorkspace(): Workspace {
     lodFactor: 3.3,
     fitMin: '',
     fitMax: '',
+    calInverse: createCalibrationInverseState(),
     gradient: {
       stock: '100',
       volume: '10',
@@ -159,6 +161,7 @@ export function blankWorkspace(): Workspace {
     lodFactor: 3.3,
     fitMin: '',
     fitMax: '',
+    calInverse: createCalibrationInverseState(calUnit),
     gradient: gradient.gradient,
     workbooks: emptyWorkbooks(),
     sheetNames: { ...DEFAULT_SHEET_NAMES },

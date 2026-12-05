@@ -276,13 +276,16 @@ test('校准与检出限: 任意位置插入行、拟合恢复与切 sheet/刷�
   await expect(page.getByLabel('校准强度 2', { exact: true })).toHaveValue('');
   await expect(page.getByLabel('拟合点 2', { exact: true })).toBeChecked();
   await expect(page.getByLabel('校准浓度 3', { exact: true })).toHaveValue('1');
-  await expect(page.getByRole('alert').first()).toContainText('无效浓度或强度');
+  // Fully blank rows are spare input space and do not invalidate an existing fit.
+  await expect(page.getByTestId('calibration-chart').locator('circle')).toHaveCount(6);
+  await expect(page.getByRole('alert')).toHaveCount(0);
 
-  // Fill the inserted point so the fit and chart come back.
+  // A partially completed measurement still blocks fitting until its pair is valid.
   await page.getByLabel('校准浓度 2', { exact: true }).fill('0.5');
+  await expect(page.getByRole('alert').first()).toContainText('无效浓度或强度');
   await page.getByLabel('校准强度 2', { exact: true }).fill('11000');
   await expect(page.getByTestId('calibration-chart')).toBeVisible();
-  await expect(page.getByTestId('calibration-chart').locator('circle')).not.toHaveCount(0);
+  await expect(page.getByTestId('calibration-chart').locator('circle')).toHaveCount(7);
   await page.screenshot({
     path: shot('校准插入行'),
     fullPage: true,
