@@ -4,7 +4,7 @@
 
 专为钙钛矿量子点、比率荧光探针、重金属废水检测开发。不用安装，浏览器打开即用，上手零门槛。
 
-🔗 **在线使用：[lab.luzen.org](https://lab.luzen.org)** · 无广告 · 开源免费 · 离线可用
+🔗 **下载使用：[lab.luzen.org](https://lab.luzen.org)** · 无广告 · 开源免费 · 离线可用
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Web%20%2F%20macOS%20%2F%20Windows-brightgreen)
