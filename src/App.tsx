@@ -14,12 +14,14 @@ import {
   Check,
   Menu,
   Sparkles,
+  Smartphone,
   X,
 } from 'lucide-react';
 import { useWorkspace, demoWorkspace, blankWorkspace, prepareWorkspace, type Workspace } from './state/workspace';
 import { Spectra } from './features/Spectra';
 import { Screening } from './features/Screening';
 import { Calibration } from './features/Calibration';
+import { SmartphoneDetection } from './features/SmartphoneDetection-2026.12.12';
 import { Gradient } from './features/Gradient';
 import { Recognition } from './features/Recognition-2026.10.27';
 import { AiAssistant } from './features/AiAssistant-2026.10.25';
@@ -63,6 +65,12 @@ const pages = [
     detail: '从浓度与响应出发，建立可复核的定量关系。',
   },
   {
+    id: 'smartphone-detection',
+    label: '智能手机检测',
+    icon: Smartphone,
+    detail: '从照片选区提取 RGB，拟合标准曲线或按已有方程批量反算浓度。',
+  },
+  {
     id: 'gradient',
     label: '浓度梯度',
     icon: FlaskConical,
@@ -83,7 +91,6 @@ export default function App({ desktopBootstrap }: { desktopBootstrap?: DesktopBo
   useLabTools();
   const {
       w,
-      update,
       notify,
       notice,
       storageError,
@@ -98,6 +105,7 @@ export default function App({ desktopBootstrap }: { desktopBootstrap?: DesktopBo
     [mobileOpen, setMobileOpen] = useState(false),
     [projectPath, setProjectPath] = useState<string | null>(desktopBootstrap?.projectPath ?? null);
   const input = useRef<HTMLInputElement>(null);
+  const webProjectInput = useRef<HTMLInputElement>(null);
   // 桌面端：项目文件读写。浏览器里 desktopProject 为 undefined，所有分支都会跳过。
   const latestWorkspace = useRef(w);
   latestWorkspace.current = w;
@@ -111,7 +119,8 @@ export default function App({ desktopBootstrap }: { desktopBootstrap?: DesktopBo
   const saveProjectFile = useCallback(
     async (saveAs: boolean) => {
       if (!desktopProject) return false;
-      const result = await desktopProject.save(serializeProject(latestWorkspace.current), saveAs);
+      const savedWorkspace = latestWorkspace.current;
+      const result = await desktopProject.save(serializeProject(savedWorkspace), saveAs);
       if (result.canceled) {
         if (result.error) notify(result.error);
         return false;
@@ -126,7 +135,7 @@ export default function App({ desktopBootstrap }: { desktopBootstrap?: DesktopBo
         setProjectPath(target);
       }
       if (previous && previous !== target) clearDraft(draftStorageKey(previous));
-      markSaved();
+      markSaved(savedWorkspace);
       notify(`项目已保存：${target?.split(/[\\/]/).pop() ?? '项目文件'}`);
       return true;
     },
@@ -187,6 +196,17 @@ export default function App({ desktopBootstrap }: { desktopBootstrap?: DesktopBo
     if (result.path && result.content !== undefined)
       await openProjectContent(result.path, result.content);
   }, [notify, openProjectContent]);
+
+  async function openWebProject(file: File) {
+    try {
+      const workspace = prepareWorkspace(parseProject(await file.text()).workspace);
+      if (latestDirty.current && !window.confirm('打开项目会替换当前工作区，确定继续？')) return;
+      replaceWorkspace(workspace, { dirty: true });
+      notify(`已打开项目：${file.name}`);
+    } catch (error) {
+      notify(`打开失败：${(error as Error).message}`);
+    }
+  }
 
   /** 新建空白项目：丢弃当前路径，下一次保存重新选择文件位置。 */
   const newProject = useCallback(async () => {
@@ -263,12 +283,12 @@ export default function App({ desktopBootstrap }: { desktopBootstrap?: DesktopBo
   function resetDemo() {
     if (!w.demo && !window.confirm('载入示例将替换当前工作区数据。请先导出需要保留的数据。'))
       return;
-    update(demoWorkspace());
+    replaceWorkspace(demoWorkspace(), { dirty: true });
     notify('已载入示例数据');
   }
   function clearWorkspace() {
     if (!window.confirm('清空当前工作区？已下载的文件不会受影响。')) return;
-    update(blankWorkspace());
+    replaceWorkspace(blankWorkspace(), { dirty: true });
     notify('已建立空白工作区');
   }
   function template() {
@@ -381,7 +401,7 @@ export default function App({ desktopBootstrap }: { desktopBootstrap?: DesktopBo
               <p>{current.detail}</p>
             </div>
             <div className="page-actions">
-              {page !== 'recognition' && <button onClick={resetDemo}>
+              {page !== 'recognition' && page !== 'smartphone-detection' && <button onClick={resetDemo}>
                 <RotateCcw size={16} />
                 载入示例
               </button>}
@@ -423,6 +443,15 @@ export default function App({ desktopBootstrap }: { desktopBootstrap?: DesktopBo
                   <button onClick={() => void saveProjectFile(false)}>保存项目</button>
                   <button onClick={() => void saveProjectFile(true)}>另存为</button>
                   <button onClick={() => void openProjectFile()}>打开项目</button>
+                </>
+              )}
+              {!desktopProject && page === 'smartphone-detection' && (
+                <>
+                  <button onClick={() => {
+                    downloadBlob(new Blob([serializeProject(w)], { type: 'application/json' }), filename('Perovskite Lab', 'plab'));
+                    notify('项目文件已下载');
+                  }}>保存项目</button>
+                  <button onClick={() => webProjectInput.current?.click()}>打开项目</button>
                 </>
               )}
               <button onClick={clearWorkspace}>新建空白工作区</button>
@@ -483,6 +512,7 @@ export default function App({ desktopBootstrap }: { desktopBootstrap?: DesktopBo
           </div>
           {page === 'screening' && <Screening onImport={() => openImport('objects')} />}
           {page === 'calibration' && <Calibration onImport={() => openImport('calibration')} />}
+          {page === 'smartphone-detection' && <SmartphoneDetection />}
           {page === 'gradient' && <Gradient />}
           {page === 'recognition' && <Recognition />}
           <footer className="page-footer">
@@ -503,6 +533,18 @@ export default function App({ desktopBootstrap }: { desktopBootstrap?: DesktopBo
           e.target.value = '';
         }}
       />
+      {!desktopProject && <input
+        className="sr-only"
+        type="file"
+        accept=".plab,.json"
+        aria-label="选择项目文件"
+        ref={webProjectInput}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) void openWebProject(file);
+        }}
+      />}
       {files && (
         <ImportDialog
           files={files}

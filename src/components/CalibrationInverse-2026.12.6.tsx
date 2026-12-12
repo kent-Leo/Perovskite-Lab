@@ -5,7 +5,7 @@ import {
   CALIBRATION_EQUATIONS,
   calibrationEquationFormula,
   calibrationInverseFormula,
-  inverseCalibration,
+  evaluateCalibrationInverse,
   validateCalibrationEquation,
   type CalibrationEquationKind,
 } from '../domain/calibration-inverse-2026.12.6';
@@ -23,6 +23,8 @@ export interface CalibrationInverseProps {
   unit: string;
   responseLabel: string;
   fittedLine?: { slope: number; intercept: number; min: number; max: number };
+  /** With image-derived responses, each result row handles its own solution. */
+  batch?: boolean;
 }
 
 function concentrationText(value: number) {
@@ -78,39 +80,18 @@ export function CalibrationInverse({
   unit,
   responseLabel,
   fittedLine,
+  batch = false,
 }: CalibrationInverseProps) {
   const [generationError, setGenerationError] = useState('');
   const model = CALIBRATION_EQUATIONS.find((entry) => entry.kind === state.draft.kind)!;
   const patch = (change: Partial<CalibrationInverseState>) => onChange({ ...state, ...change });
   const calculation = useMemo(() => {
-    if (!state.generated || !state.signal.trim()) return null;
+    if (batch || !state.generated || !state.signal.trim()) return null;
     try {
       const signal = numeric(state.signal);
       if (signal === null) throw new Error('响应值 y 应为有限数值');
-      const min = state.min.trim() ? numeric(state.min) : null;
-      const max = state.max.trim() ? numeric(state.max) : null;
-      if ((state.min.trim() && min === null) || (state.max.trim() && max === null))
-        throw new Error('有效浓度范围应为有限数值');
-      if ((min !== null && min < 0) || (max !== null && max < 0))
-        throw new Error('有效浓度范围不能小于 0');
-      if (min !== null && max !== null && min > max)
-        throw new Error('有效浓度上限应不小于下限');
-      const roots = inverseCalibration(state.generated, signal);
-      const inRange = (value: number) =>
-        (min === null || value >= min) && (max === null || value <= max);
-      const candidates = roots.filter(inRange);
-      // A declared range can isolate a unique branch; otherwise the user must select one.
-      const selectable = candidates.length ? candidates : roots;
-      const selected =
-        selectable.length === 1
-          ? selectable[0]
-          : selectable.find((root) => String(root) === state.selectedRoot) ?? null;
       return {
-        roots,
-        selectable,
-        selected,
-        extrapolated: selected !== null && !inRange(selected),
-        rangeFiltered: candidates.length > 0 && candidates.length < roots.length,
+        ...evaluateCalibrationInverse(state.generated, signal, state.min, state.max, state.selectedRoot),
         error: '',
       };
     } catch (error) {
@@ -123,7 +104,7 @@ export function CalibrationInverse({
         error: (error as Error).message,
       };
     }
-  }, [state.generated, state.signal, state.min, state.max, state.selectedRoot]);
+  }, [batch, state.generated, state.signal, state.min, state.max, state.selectedRoot]);
 
   function generate() {
     try {
@@ -140,7 +121,8 @@ export function CalibrationInverse({
     <section className="panel calibration-inverse" aria-label="标准曲线反算浓度">
       <SectionHead
         title="标准曲线反算浓度"
-        detail="选择方程并填写参数，生成公式后输入响应值 y。x 表示浓度。"
+        detail={batch ? '选择方程并填写参数，生成方程后用各样品的图像响应反算浓度。' :
+          '选择方程并填写参数，生成公式后输入响应值 y。x 表示浓度。'}
         action={<Calculator size={21} aria-hidden="true" />}
       />
       <div className="inverse-body">
@@ -163,7 +145,7 @@ export function CalibrationInverse({
               ))}
             </select>
           </Field>
-          <Field label="方程浓度单位" hint="参数对应此单位，独立于上方校准表单位。">
+          <Field label="方程浓度单位" hint={batch ? '参数对应此单位。' : '参数对应此单位，独立于上方校准表单位。'}>
             <select
               value={state.unit}
               onChange={(event) => patch({ unit: event.target.value })}
@@ -172,7 +154,7 @@ export function CalibrationInverse({
               {units.map((entry) => <option key={entry}>{entry}</option>)}
             </select>
           </Field>
-          <button
+          {(!batch || fittedLine) && <button
             className="small-button"
             disabled={!fittedLine}
             onClick={() => {
@@ -202,7 +184,7 @@ export function CalibrationInverse({
             }}
           >
             使用当前线性拟合
-          </button>
+          </button>}
         </div>
         <div className="inverse-template" aria-label={`所选方程形式：${model.template}`}><FormulaText text={model.template} /></div>
         <div className="inverse-parameters">
@@ -243,14 +225,14 @@ export function CalibrationInverse({
           <p className="muted inverse-pending">填写参数后点击「生成方程」。</p>
         )}
         <div className="inverse-inputs">
-          <Field label="待测响应值 y" hint={`方程响应：${state.responseName}；输入标准曲线对应的 y，不自动换算。`}>
+          {!batch && <Field label="待测响应值 y" hint={`方程响应：${state.responseName}；输入标准曲线对应的 y，不自动换算。`}>
             <input
               type="text"
               inputMode="decimal"
               value={state.signal}
               onChange={(event) => patch({ signal: event.target.value, selectedRoot: '' })}
             />
-          </Field>
+          </Field>}
           <Field label="反算有效浓度下限" hint={state.unit}>
             <input
               type="text"
@@ -284,7 +266,7 @@ export function CalibrationInverse({
             </Field>
           </div>
         )}
-        <div className="inverse-result" aria-live="polite" data-testid="inverse-result">
+        {!batch && <div className="inverse-result" aria-live="polite" data-testid="inverse-result">
           <Metric
             label="反算浓度 x"
             value={calculation?.selected === null || !calculation ? '—' : concentrationText(calculation.selected)}
@@ -292,7 +274,7 @@ export function CalibrationInverse({
           />
           {calculation?.rangeFiltered && <p className="muted">已按有效浓度范围筛选方程解。</p>}
           {calculation?.extrapolated && <div className="notice-note">反算浓度超出有效范围，属于外推结果。</div>}
-        </div>
+        </div>}
       </div>
     </section>
   );

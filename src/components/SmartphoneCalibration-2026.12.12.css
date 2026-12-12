@@ -1,0 +1,118 @@
+.smartphone-calibration {
+  min-width: 0;
+}
+
+.smartphone-calibration-body {
+  display: grid;
+  gap: 16px;
+  padding: 0 23px 23px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.smartphone-calibration-body > p,
+.smartphone-calibration-limits p,
+.smartphone-calibration-residuals p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.smartphone-calibration-controls,
+.smartphone-calibration-metrics {
+  display: grid;
+  align-items: start;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+}
+
+.smartphone-calibration-metrics .metric {
+  padding: 11px 12px;
+  background: #f3f7f4;
+  overflow-wrap: anywhere;
+}
+
+.smartphone-calibration-metrics .metric strong {
+  font-size: 1.05rem;
+}
+
+.smartphone-calibration-scroll {
+  overflow-x: auto;
+}
+
+.smartphone-calibration-scroll table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 460px;
+}
+
+.smartphone-calibration-scroll th,
+.smartphone-calibration-scroll td {
+  border-bottom: 1px solid var(--line);
+  padding: 8px;
+  text-align: left;
+}
+
+.smartphone-calibration-scroll input {
+  width: 100%;
+  max-width: 13rem;
+  min-width: 7rem;
+}
+
+.smartphone-calibration-scroll th small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+.smartphone-calibration .button-group,
+.smartphone-calibration .chart-footer,
+.smartphone-calibration .chart-footer > div {
+  flex-wrap: wrap;
+}
+
+.smartphone-calibration .chart-head h2 {
+  overflow-wrap: anywhere;
+}
+
+.smartphone-calibration-limits,
+.smartphone-calibration-residuals {
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line);
+}
+
+.smartphone-calibration-limits {
+  display: grid;
+  gap: 12px;
+}
+
+.smartphone-calibration-limits h3 {
+  margin: 0;
+}
+
+.smartphone-calibration-limits > button {
+  justify-self: start;
+}
+
+.smartphone-calibration-residuals summary {
+  cursor: pointer;
+  margin-bottom: 9px;
+}
+
+@media (max-width: 700px) {
+  .smartphone-calibration-body {
+    padding: 0 16px 18px;
+  }
+
+  .smartphone-calibration .section-head {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 460px) {
+  .smartphone-calibration .style-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .smartphone-calibration .style-panel .compact {
+    width: 100%;
+  }
+}

@@ -235,3 +235,36 @@ export function inverseCalibration(equation: CalibrationEquation, signal: number
     }
   }
 }
+
+/** Apply the declared working range and an optional, explicitly selected solution. */
+export function evaluateCalibrationInverse(
+  equation: CalibrationEquation,
+  signal: number,
+  minInput: string,
+  maxInput: string,
+  selectedRoot = '',
+) {
+  const min = numeric(minInput), max = numeric(maxInput);
+  if ((minInput.trim() && min === null) || (maxInput.trim() && max === null))
+    throw new Error('有效浓度范围应为有限数值');
+  if ((min !== null && min < 0) || (max !== null && max < 0))
+    throw new Error('有效浓度范围不能小于 0');
+  if (min !== null && max !== null && min > max)
+    throw new Error('有效浓度上限应不小于下限');
+  const roots = inverseCalibration(equation, signal);
+  const inRange = (value: number) =>
+    (min === null || value >= min) && (max === null || value <= max);
+  const candidates = roots.filter(inRange);
+  // A declared range can isolate a unique branch; otherwise the user must select one.
+  const selectable = candidates.length ? candidates : roots;
+  let selected = selectable.find((root) => String(root) === selectedRoot) ?? null;
+  if (selectable.length === 1 || selectedRoot === 'low') selected = selectable[0];
+  else if (selectedRoot === 'high') selected = selectable[selectable.length - 1];
+  return {
+    roots,
+    selectable,
+    selected,
+    extrapolated: selected !== null && !inRange(selected),
+    rangeFiltered: candidates.length > 0 && candidates.length < roots.length,
+  };
+}

@@ -17,6 +17,7 @@ import {
   normalizeCalibrationInverseState,
   type CalibrationInverseState,
 } from './calibration-inverse-state-2026.12.6';
+import { createSmartphoneId, createSmartphoneSheet, type SmartphoneSheet } from './smartphone-detection-2026.12.12';
 
 /**
  * Multi-sheet workbook model shared by the analysis table areas.
@@ -27,12 +28,13 @@ import {
  * applies the target payload back to the top-level fields, so all existing page
  * components keep reading the same fields they always did.
  */
-export const WORKBOOK_IDS: WorkbookId[] = ['raw', 'screening', 'calibration', 'gradient', 'recognition'];
+export const WORKBOOK_IDS: WorkbookId[] = ['raw', 'screening', 'calibration', 'smartphone-detection', 'gradient', 'recognition'];
 
 export const WORKBOOK_LABELS: Record<WorkbookId, string> = {
   raw: '光谱工作台',
   screening: '对象筛选',
   calibration: '校准与检出限',
+  'smartphone-detection': '智能手机检测',
   gradient: '浓度梯度',
   recognition: '多探针识别分析',
 };
@@ -41,6 +43,7 @@ export const DEFAULT_SHEET_NAMES: Record<WorkbookId, string> = {
   raw: '原始光谱',
   screening: '分析对象',
   calibration: '校准数据',
+  'smartphone-detection': '手机检测数据',
   gradient: '梯度配液',
   recognition: '多探针猝灭率',
 };
@@ -88,11 +91,13 @@ export interface GradientSheetPayload {
   gradient: GradientSettings;
 }
 export interface RecognitionSheetPayload { recognition: RecognitionData }
+export interface SmartphoneSheetPayload { smartphone: SmartphoneSheet }
 
 export type SheetPayload =
   | RawSheetPayload
   | ScreeningSheetPayload
   | CalibrationSheetPayload
+  | SmartphoneSheetPayload
   | GradientSheetPayload
   | RecognitionSheetPayload;
 
@@ -109,6 +114,7 @@ export type Workbooks = Record<WorkbookId, WorkbookState>;
 export interface WorkbookHost {
   /** Optional on pre-v0.9 workspaces. */
   recognition?: RecognitionData;
+  smartphone?: SmartphoneSheet;
   calUnit: string;
   excitation?: string;
   rawColumnSpectra?: Record<string, string>;
@@ -164,6 +170,8 @@ export function defaultPayload(
   unit = 'µmol/L',
 ): SheetPayload {
   switch (page) {
+    case 'smartphone-detection':
+      return { smartphone: createSmartphoneSheet(unit) };
     case 'recognition':
       return { recognition: defaultRecognition() };
     case 'raw': {
@@ -480,6 +488,7 @@ export function ensureWorkbooks<T extends WorkbookHost>(
       ? { calInverse: normalizeCalibrationInverseState(w.calInverse, w.calUnit) }
       : {}),
     recognition: asQuenchingInput(w.recognition ?? defaultRecognition()),
+    smartphone: w.smartphone ?? createSmartphoneSheet(w.calUnit),
     rawSheet: normalizeRawSheet(w.rawSheet, w.calUnit),
     workbooks,
     sheetNames,
@@ -489,6 +498,8 @@ export function ensureWorkbooks<T extends WorkbookHost>(
 /** Read the active tab's data out of the top-level workspace fields. */
 export function capturePayload(w: WorkbookHost, page: WorkbookId): SheetPayload {
   switch (page) {
+    case 'smartphone-detection':
+      return { smartphone: w.smartphone ?? createSmartphoneSheet(w.calUnit) };
     case 'recognition':
       return { recognition: w.recognition ?? defaultRecognition() };
     case 'raw': {
@@ -538,6 +549,8 @@ export function applyPayload(
   payload: SheetPayload,
 ): Partial<WorkbookHost> {
   switch (page) {
+    case 'smartphone-detection':
+      return { smartphone: (payload as SmartphoneSheetPayload).smartphone };
     case 'recognition':
       return { recognition: asQuenchingInput((payload as RecognitionSheetPayload).recognition ?? defaultRecognition()) };
     case 'raw': {
@@ -620,7 +633,8 @@ function nextSheetIdentity(
   for (let index = 2; index <= MAX_SHEETS + 2; index++) {
     const id = `${page}-${index}`,
       name = `Sheet ${index}`;
-    if (!ids.has(id) && !names.has(name.toLowerCase())) return { id, name };
+    if (!ids.has(id) && !names.has(name.toLowerCase()))
+      return { id: page === 'smartphone-detection' ? `${page}-${createSmartphoneId()}` : id, name };
   }
   return { id: `${page}-${Date.now().toString(36)}`, name: `Sheet ${Date.now().toString(36)}` };
 }

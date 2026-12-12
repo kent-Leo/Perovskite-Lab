@@ -44,6 +44,8 @@ export function ChartPanel({
     /** Recognition paper figures have direct labels and only the relevant axes. */
     paper?: 'scores' | 'tree';
     initialSettingsOpen?: boolean;
+    exportPdf?: boolean;
+    seriesColors?: boolean;
   };
 }) {
   const { w, update, notify } = useWorkspace(),
@@ -187,7 +189,7 @@ export function ChartPanel({
             <Download size={15} /> 导出图表
           </span>
           <div>
-            {(custom && !custom.grouped ? ['png', 'svg'] as const : ['png', 'svg', 'pdf'] as const).map((format, i) => {
+            {(custom && !custom.grouped && !custom.exportPdf ? ['png', 'svg'] as const : ['png', 'svg', 'pdf'] as const).map((format, i) => {
               const Icon = [Image, FileCode2, FileText][i];
               return (
                 <button
@@ -224,7 +226,7 @@ export function ChartPanel({
           </div>
           {tab === 'appearance' && (
             <>
-              {!custom && kind !== 'spectra' && (
+              {((!custom && kind !== 'spectra') || custom?.seriesColors) && (
                 <div className="form-grid">
                   <Field label="数据色">
                     <input

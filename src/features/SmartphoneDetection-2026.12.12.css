@@ -1,0 +1,244 @@
+.smartphone-workbook {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.smartphone-workbook > .panel {
+  min-width: 0;
+}
+
+.smartphone-sheet-bar,
+.smartphone-quality,
+.smartphone-results-body {
+  padding: 14px 18px;
+}
+
+.smartphone-sheet-bar,
+.smartphone-sheet-tabs,
+.smartphone-sheet-actions,
+.smartphone-result-actions,
+.smartphone-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.smartphone-sheet-bar {
+  justify-content: space-between;
+}
+
+.smartphone-sheet-tabs button[aria-pressed='true'] {
+  color: var(--green);
+  border-color: #9ec7b7;
+  background: #ebf5ee;
+}
+
+.smartphone-sheet-actions input {
+  width: min(150px, 100%);
+}
+
+.smartphone-settings,
+.smartphone-batch {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.smartphone-settings {
+  padding: 14px 18px 18px;
+}
+
+.smartphone-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding-top: 16px;
+}
+
+.smartphone-workbook input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green);
+}
+
+.smartphone-quality h3 {
+  margin: 14px 0 4px;
+  overflow-wrap: anywhere;
+}
+
+.smartphone-exif {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+  gap: 8px 16px;
+  margin: 0 0 10px;
+}
+
+.smartphone-exif div {
+  padding: 8px 10px;
+  background: #f5f8f6;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+.smartphone-exif dt {
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.smartphone-exif dd {
+  margin: 3px 0 0;
+}
+
+.smartphone-exposure-source {
+  color: var(--muted);
+}
+
+.smartphone-exposure-form {
+  display: grid;
+  gap: 10px;
+}
+
+.smartphone-exposure-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 10px;
+}
+
+.smartphone-statistics,
+.smartphone-results-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.smartphone-statistics {
+  table-layout: fixed;
+  font-size: .86rem;
+  overflow-wrap: anywhere;
+}
+
+.smartphone-statistics th,
+.smartphone-statistics td,
+.smartphone-results-table th,
+.smartphone-results-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 7px;
+}
+
+.smartphone-statistics thead,
+.smartphone-results-table thead {
+  background: #f4f8f5;
+}
+
+.smartphone-batch {
+  padding: 12px 0;
+  align-items: end;
+}
+
+.smartphone-results-scroll {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+
+.smartphone-results-table {
+  min-width: 980px;
+  font-size: .87rem;
+}
+
+.smartphone-results-table .is-active {
+  background: #f5faf6;
+}
+
+.smartphone-results-table th {
+  white-space: nowrap;
+}
+
+.smartphone-results-table td > input:not([type='checkbox']),
+.smartphone-results-table td > select {
+  width: 100%;
+  min-width: 60px;
+  padding: 5px 6px;
+}
+
+.smartphone-results-table td[data-label='样品名称'] {
+  min-width: 120px;
+}
+
+.smartphone-results-table td[data-label='检测状态'] {
+  min-width: 150px;
+}
+
+.smartphone-row-actions {
+  min-width: max-content;
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+
+.smartphone-protocol-warning {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 720px) {
+  .smartphone-workbook .section-head {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .smartphone-results-table {
+    min-width: 0;
+    display: block;
+  }
+
+  .smartphone-results-table thead {
+    display: block;
+  }
+
+  .smartphone-results-table thead th:not(:first-child) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+
+  .smartphone-results-table tbody {
+    display: grid;
+    gap: 10px;
+  }
+
+  .smartphone-results-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+    padding: 7px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+
+  .smartphone-results-table td,
+  .smartphone-results-table td[data-label='样品名称'],
+  .smartphone-results-table td[data-label='检测状态'] {
+    min-width: 0;
+    padding: 5px;
+    overflow-wrap: anywhere;
+  }
+
+  .smartphone-results-table td[data-label='操作'],
+  .smartphone-results-table td[data-label='检测状态'] {
+    grid-column: 1 / -1;
+  }
+
+  .smartphone-results-table td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: .74rem;
+  }
+}

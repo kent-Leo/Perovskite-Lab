@@ -35,6 +35,7 @@ const LEGACY_NAMES: Record<WorkbookId, string> = {
   raw: '旧原始表',
   screening: '旧筛选表',
   calibration: '旧校准表',
+  'smartphone-detection': '手机检测数据',
   gradient: '旧梯度表',
   recognition: '多探针猝灭率',
 };
@@ -346,6 +347,7 @@ describe('ensureWorkbooks: v0.4.5 migration', () => {
       raw: LEGACY_NAMES.raw,
       screening: DEFAULT_SHEET_NAMES.screening,
       calibration: DEFAULT_SHEET_NAMES.calibration,
+      'smartphone-detection': DEFAULT_SHEET_NAMES['smartphone-detection'],
       gradient: DEFAULT_SHEET_NAMES.gradient,
       recognition: DEFAULT_SHEET_NAMES.recognition,
     });

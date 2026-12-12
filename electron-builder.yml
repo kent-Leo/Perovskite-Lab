@@ -21,6 +21,8 @@ fileAssociations:
     mimeType: application/json
 mac:
   category: public.app-category.education
+  extendInfo:
+    NSCameraUsageDescription: Perovskite Lab 使用摄像头拍摄用于智能手机检测的照片。
   # 先用免签名 + ad-hoc 签名跑通；拿到 Developer ID 后删除此行并配置
   # CSC_LINK / CSC_NAME / APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID
   identity: null
