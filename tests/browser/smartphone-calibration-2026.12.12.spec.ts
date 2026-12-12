@@ -102,3 +102,76 @@ test('fits image standards, exports the scientific figures, and adopts the gener
   await expect(calibration.getByTestId('smartphone-limits')).toContainText('0.33');
   await expect(inverse.getByLabel('方程浓度单位', { exact: true })).toHaveValue('nmol/L');
 });
+
+test('opens a standard curve from extracted RGB sums and applies it to unknown samples on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#smartphone-detection');
+  const colors = ['10,20,30', '40,50,70', '25,35,50'];
+  const images = await page.evaluate((colors) => colors.map((color) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 24;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = `rgb(${color})`;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL().split(',')[1];
+  }), colors);
+  const uploads = images.map((data, index) => ({
+    name: `RGB 样品-${index + 1}-2026.12.12.png`,
+    mimeType: 'image/png',
+    buffer: Buffer.from(data, 'base64'),
+  }));
+  await page.getByLabel('选择照片文件', { exact: true }).setInputFiles(uploads);
+  const results = page.getByRole('region', { name: '检测结果', exact: true });
+  for (const upload of uploads) {
+    await page.getByRole('button', { name: upload.name, exact: true }).click();
+    await results.getByRole('button', { name: '新增样品', exact: true }).click();
+  }
+
+  const channel = page.getByLabel('RGB 通道', { exact: true });
+  await expect(channel.locator('option')).toHaveText(['R', 'G', 'B', 'R + G', 'R + B', 'G + B', 'R + G + B']);
+  await channel.selectOption('R+G+B');
+  await expect(results.getByTestId('smartphone-response')).toHaveText(['60', '160', '110']);
+  await results.getByLabel('样品 1 的 ROI 类型', { exact: true }).selectOption('standard');
+  await results.getByLabel('样品 2 的 ROI 类型', { exact: true }).selectOption('standard');
+
+  const selected = results.getByLabel('选择样品 1', { exact: true });
+  await selected.check();
+  await results.getByRole('button', { name: '收起检测结果', exact: true }).click();
+  await expect(selected).not.toBeVisible();
+  const calibration = page.getByRole('region', { name: '手机检测标准曲线拟合', exact: true });
+  await expect(calibration.getByLabel('标准样品浓度 1', { exact: true })).not.toBeVisible();
+  await results.getByRole('button', { name: '拟合标准曲线', exact: true }).click();
+  await expect(calibration).toBeFocused();
+  await expect(calibration.getByRole('heading', { name: '标准曲线拟合', exact: true })).toBeInViewport();
+  await calibration.getByLabel('标准样品浓度 1', { exact: true }).fill('1');
+  await calibration.getByLabel('标准样品浓度 2', { exact: true }).fill('3');
+  await expect(calibration).toContainText('y = 50x + 10');
+  await calibration.getByLabel('独立空白重复响应', { exact: true }).fill('2, 3, 4');
+  await expect(calibration.getByTestId('smartphone-limits')).toContainText('0.066');
+  await calibration.getByRole('button', { name: '使用当前线性拟合', exact: true }).click();
+  await results.getByRole('button', { name: '展开检测结果', exact: true }).click();
+  await expect(selected).toBeChecked();
+  const unknown = results.getByTestId('smartphone-result-row').nth(2);
+  await expect(unknown.getByTestId('smartphone-concentration')).toHaveText('2');
+
+  const inverse = page.getByRole('region', { name: '标准曲线反算浓度', exact: true });
+  await inverse.getByRole('button', { name: '收起标准曲线反算浓度', exact: true }).click();
+  await expect(inverse.getByTestId('inverse-equation')).not.toBeVisible();
+  await expect(unknown.getByTestId('smartphone-concentration')).toHaveText('2');
+  await inverse.getByRole('button', { name: '展开标准曲线反算浓度', exact: true }).click();
+  await expect(inverse.getByTestId('inverse-equation')).toHaveText('y = 50x + 10');
+
+  await channel.selectOption('R+B');
+  await expect(unknown.getByTestId('smartphone-response')).toHaveText('75');
+  await expect(unknown.getByTestId('smartphone-concentration')).toHaveText('—');
+  await expect(calibration).toContainText('请更新或确认空白重复值');
+  await channel.selectOption('R+G+B');
+  await expect(unknown.getByTestId('smartphone-concentration')).toHaveText('2');
+  await expect(calibration.getByTestId('smartphone-limits')).toContainText('0.066');
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem('perovskite-lab-workspace-v1') ?? '{}',
+  ).smartphone?.response?.channel)).toBe('R+G+B');
+  await page.reload();
+  await expect(channel).toHaveValue('R+G+B');
+  await expect(unknown.getByTestId('smartphone-concentration')).toHaveText('2');
+});

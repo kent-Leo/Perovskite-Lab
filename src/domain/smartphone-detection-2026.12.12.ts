@@ -63,8 +63,10 @@ export const SMARTPHONE_FORMULAS = {
   'R/B': 'R/B',
 } as const;
 
+export const SMARTPHONE_CHANNELS = ['R', 'G', 'B', 'R+G', 'R+B', 'G+B', 'R+G+B'] as const;
+
 export interface SmartphoneResponseSettings {
-  channel: 'R' | 'G' | 'B';
+  channel: (typeof SMARTPHONE_CHANNELS)[number];
   statistic: 'mean' | 'median';
   formula: keyof typeof SMARTPHONE_FORMULAS;
   subtractBackground: boolean;
@@ -142,8 +144,10 @@ export function smartphoneProtocol(response: SmartphoneResponseSettings): string
 }
 
 export function smartphoneResponseLabel(response: SmartphoneResponseSettings): string {
-  const channel = isSmartphoneRatio(response.formula) ? '' : ` · ${response.channel}`;
-  const method = response.statistic === 'mean' ? '均值' : '中位数';
+  const ratio = isSmartphoneRatio(response.formula);
+  const channel = ratio ? '' : ` · ${response.channel}`;
+  const statistic = response.statistic === 'mean' ? '均值' : '中位数';
+  const method = !ratio && response.channel.includes('+') ? `各通道${statistic}之和` : statistic;
   return `${SMARTPHONE_FORMULAS[response.formula]}${channel} · ${method}${response.subtractBackground ? ' · 扣背景' : ''}`;
 }
 
@@ -267,7 +271,7 @@ export function normalizeSmartphoneSheet(value: unknown, unit: string): Smartpho
     const formula = Object.keys(SMARTPHONE_FORMULAS).find((key) => key === response.formula) as SmartphoneResponseSettings['formula'] | undefined;
     sheet.response = {
       formula: formula ?? 'I',
-      channel: response.channel === 'R' || response.channel === 'B' ? response.channel : 'G',
+      channel: SMARTPHONE_CHANNELS.find((channel) => channel === response.channel) ?? 'G',
       statistic: response.statistic === 'median' ? 'median' : 'mean',
       subtractBackground: response.subtractBackground === true,
     };

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Calculator } from 'lucide-react';
 import { numeric, units } from '../domain/math';
 import {
@@ -10,6 +10,7 @@ import {
   type CalibrationEquationKind,
 } from '../domain/calibration-inverse-2026.12.6';
 import { type CalibrationInverseState } from '../domain/calibration-inverse-state-2026.12.6';
+import { SectionToggle } from './SectionToggle-2026.12.12';
 import { ErrorNote, Field, Metric, SectionHead } from './ui';
 import './CalibrationInverse-2026.12.6.css';
 
@@ -25,6 +26,7 @@ export interface CalibrationInverseProps {
   fittedLine?: { slope: number; intercept: number; min: number; max: number };
   /** With image-derived responses, each result row handles its own solution. */
   batch?: boolean;
+  collapsible?: boolean;
 }
 
 function concentrationText(value: number) {
@@ -81,7 +83,10 @@ export function CalibrationInverse({
   responseLabel,
   fittedLine,
   batch = false,
+  collapsible = false,
 }: CalibrationInverseProps) {
+  const bodyId = useId();
+  const [expanded, setExpanded] = useState(true);
   const [generationError, setGenerationError] = useState('');
   const model = CALIBRATION_EQUATIONS.find((entry) => entry.kind === state.draft.kind)!;
   const patch = (change: Partial<CalibrationInverseState>) => onChange({ ...state, ...change });
@@ -123,9 +128,10 @@ export function CalibrationInverse({
         title="标准曲线反算浓度"
         detail={batch ? '选择方程并填写参数，生成方程后用各样品的图像响应反算浓度。' :
           '选择方程并填写参数，生成公式后输入响应值 y。x 表示浓度。'}
-        action={<Calculator size={21} aria-hidden="true" />}
+        action={collapsible ? <SectionToggle name="标准曲线反算浓度" expanded={expanded} controls={bodyId}
+          onToggle={() => setExpanded(!expanded)} /> : <Calculator size={21} aria-hidden="true" />}
       />
-      <div className="inverse-body">
+      <div className="inverse-body" id={bodyId} hidden={collapsible && !expanded}>
         <div className="inverse-model-controls">
           <Field label="反算方程类型">
             <select

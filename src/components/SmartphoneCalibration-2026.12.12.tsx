@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useId, useMemo, type Ref } from 'react';
 import { ChartPanel } from './ChartPanel';
 import { ErrorNote, Field, Metric, SectionHead } from './ui';
 import {
@@ -13,6 +13,7 @@ import { useWorkspace } from '../state/workspace';
 import './SmartphoneCalibration-2026.12.12.css';
 
 interface SmartphoneCalibrationProps {
+  sectionRef: Ref<HTMLElement>;
   rows: SmartphoneCalibrationRow[];
   settings: SmartphoneFitSettings;
   onChange: (settings: SmartphoneFitSettings) => void;
@@ -25,6 +26,7 @@ interface SmartphoneCalibrationProps {
 }
 
 export function SmartphoneCalibration({
+  sectionRef,
   rows,
   settings,
   onChange,
@@ -36,6 +38,7 @@ export function SmartphoneCalibration({
   responseProtocol,
 }: SmartphoneCalibrationProps) {
   const { notify } = useWorkspace();
+  const bodyId = useId();
   const patch = (change: Partial<SmartphoneFitSettings>) => onChange({ ...settings, ...change });
   const standards = rows.filter(({ roi }) => roi.role === 'standard');
   const calculation = useMemo(() => {
@@ -99,16 +102,16 @@ export function SmartphoneCalibration({
   }
 
   return (
-    <section className="panel smartphone-calibration" aria-label="手机检测标准曲线拟合">
+    <section className="panel smartphone-calibration" ref={sectionRef} tabIndex={-1} aria-label="手机检测标准曲线拟合">
       <SectionHead
         title="标准曲线拟合"
-        detail="有已知浓度样品时，可用 ROI 响应建立校准曲线。"
-        action={<button type="button" className="small-button" aria-expanded={settings.open}
+        detail="填写标准样品的浓度 x，使用已提取的响应 y 进行线性拟合。"
+        action={<button type="button" className="small-button section-toggle" aria-expanded={settings.open} aria-controls={bodyId}
           onClick={() => patch({ open: !settings.open })}>
           {settings.open ? '收起拟合' : '建立标准曲线'}
         </button>}
       />
-      {settings.open && <div className="smartphone-calibration-body">
+      <div className="smartphone-calibration-body" id={bodyId} hidden={!settings.open}>{settings.open && <>
         <div className="smartphone-calibration-controls">
           <Field label="校准浓度单位" hint="用于表内浓度和拟合结果，切换时保留输入数值。">
             <select value={settings.unit} onChange={(event) => patch({ unit: event.target.value })}>
@@ -156,7 +159,7 @@ export function SmartphoneCalibration({
               </tbody>
             </table>
           </div>
-        </> : <p className="muted">将 ROI 标为「标准样品」后，填写已知浓度。</p>}
+        </> : <p className="muted">在检测结果中将已知浓度样品的 ROI 类型设为「标准样品」。</p>}
         {calculation.error && <ErrorNote>{calculation.error}</ErrorNote>}
         {result && <>
           {!!result.incomplete && <div className="notice-note">
@@ -244,7 +247,7 @@ export function SmartphoneCalibration({
             <p className="muted">空白响应 σ = {fmt(limits.values.sigma, 6)} · n = {limits.values.n} · LOQ = 10σ / |k|</p>
           </> : <p className="muted">{limits.error || '完成有效拟合后计算。'}</p>}
         </div>
-      </div>}
+      </>}</div>
     </section>
   );
 }

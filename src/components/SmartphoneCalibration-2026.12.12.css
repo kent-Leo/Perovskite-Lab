@@ -9,6 +9,10 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+.smartphone-calibration-body[hidden] {
+  display: none;
+}
+
 .smartphone-calibration-body > p,
 .smartphone-calibration-limits p,
 .smartphone-calibration-residuals p {

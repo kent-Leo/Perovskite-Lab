@@ -12,7 +12,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import {
   createSmartphoneRoi,
   SMARTPHONE_ROLES,
@@ -24,6 +24,7 @@ import {
   readSmartphonePhoto,
   SMARTPHONE_IMAGE_ACCEPT,
 } from '../services/smartphone-image-2026.12.12';
+import { SectionToggle } from './SectionToggle-2026.12.12';
 import { ErrorNote, Field } from './ui';
 import './SmartphoneImageEditor-2026.12.12.css';
 
@@ -32,6 +33,8 @@ interface ImageEditorProps {
   rois: SmartphoneRoi[];
   activePhotoId: string;
   activeRoiId: string;
+  expanded: boolean;
+  onExpandedChange(expanded: boolean): void;
   onSelectPhoto(id: string): void;
   onSelectRoi(id: string): void;
   onImport(photos: SmartphonePhoto[]): void;
@@ -247,6 +250,8 @@ export function SmartphoneImageEditor({
   rois,
   activePhotoId,
   activeRoiId,
+  expanded,
+  onExpandedChange,
   onSelectPhoto,
   onSelectRoi,
   onImport,
@@ -256,6 +261,7 @@ export function SmartphoneImageEditor({
   onRoiChange,
   onRoiDelete,
 }: ImageEditorProps) {
+  const editorId = useId();
   const picker = useRef<HTMLInputElement>(null);
   const cameraPicker = useRef<HTMLInputElement>(null);
   const importing = useRef(false);
@@ -324,6 +330,14 @@ export function SmartphoneImageEditor({
             <Camera size={16} />
             拍摄照片
           </button>
+          {photo && (
+            <SectionToggle
+              name="照片与 ROI"
+              expanded={expanded}
+              controls={editorId}
+              onToggle={() => onExpandedChange(!expanded)}
+            />
+          )}
         </div>
         <input
           className="sr-only"
@@ -363,7 +377,7 @@ export function SmartphoneImageEditor({
         </div>
       )}
       {photo && (
-        <>
+        <div id={editorId} hidden={!expanded}>
           <div className="smartphone-photo-list" role="group" aria-label="已导入照片">
             {photos.map((item) => (
               <button
@@ -395,7 +409,7 @@ export function SmartphoneImageEditor({
             }
             onPhotoDelete={() => onPhotoDelete(photo.id)}
           />
-        </>
+        </div>
       )}
       {cameraOpen && (
         <CameraDialog

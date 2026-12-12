@@ -9,7 +9,7 @@ import { validateCalibrationEquation } from '../domain/calibration-inverse-2026.
 import type { CalibrationInverseState } from '../domain/calibration-inverse-state-2026.12.6';
 import { calculateSmartphoneResponses, type SmartphoneRoiAnalysis } from '../domain/smartphone-analysis-2026.12.12';
 import {
-  createSmartphoneRoi, createSmartphoneSheet, isSmartphoneRatio, SMARTPHONE_FORMULAS,
+  createSmartphoneRoi, createSmartphoneSheet, isSmartphoneRatio, SMARTPHONE_CHANNELS, SMARTPHONE_FORMULAS,
   smartphoneMeasurementSignature, smartphoneProtocol, smartphoneResponseLabel,
   type SmartphoneResponseSettings, type SmartphoneRoi, type SmartphoneSheet,
   type StoredSmartphoneAnalysis,
@@ -35,6 +35,8 @@ function SmartphoneWorkbook() {
   const sheet = w.smartphone ?? createSmartphoneSheet(w.calUnit);
   const { activeId } = workbook;
   const containerRef = useRef<HTMLDivElement>(null);
+  const calibrationRef = useRef<HTMLElement>(null);
+  const [editorExpanded, setEditorExpanded] = useState(true);
   const scopeRef = useRef({ activeId, mounted: true });
   scopeRef.current.activeId = activeId;
   useEffect(() => {
@@ -159,9 +161,15 @@ function SmartphoneWorkbook() {
 
   const protocol = smartphoneProtocol(sheet.response);
   const responseLabel = smartphoneResponseLabel(sheet.response);
+  const isRatio = isSmartphoneRatio(sheet.response.formula);
   const patchResponse = (change: Partial<SmartphoneResponseSettings>) => commit((current) => ({
     ...current, response: { ...current.response, ...change },
   }));
+  const openFit = () => {
+    if (!sheet.fit.open) commit((current) => ({ ...current, fit: { ...current.fit, open: true } }));
+    calibrationRef.current?.focus({ preventScroll: true });
+    calibrationRef.current?.scrollIntoView({ block: 'start' });
+  };
   const changeEquation = (inverse: CalibrationInverseState) => commit((current) => {
     const generated = inverse.generated && inverse.generated !== current.inverse.generated;
     // Each stored quadratic branch belongs to the current equation, not the next one.
@@ -211,11 +219,14 @@ function SmartphoneWorkbook() {
         rois={sheet.rois}
         activePhotoId={photo?.id ?? ''}
         activeRoiId={roi?.id ?? ''}
+        expanded={editorExpanded}
+        onExpandedChange={setEditorExpanded}
         onSelectPhoto={(id) => setSelection({ sheetId: activeId, photoId: id, roiId: '' })}
         onSelectRoi={selectRoi}
         onImport={(photos) => {
           if (!isActive() || !photos.length) return;
           commit((current) => ({ ...current, photos: [...current.photos, ...photos] }));
+          setEditorExpanded(true);
           setSelection({ sheetId: activeId, photoId: photos[0].id, roiId: '' });
         }}
         onPhotoChange={(changed) => commit((current) => ({
@@ -235,6 +246,7 @@ function SmartphoneWorkbook() {
       />
 
       <SmartphoneQuality
+        key={`quality-${activeId}`}
         photos={sheet.photos}
         activePhoto={photo}
         activeRoi={roi}
@@ -255,13 +267,13 @@ function SmartphoneWorkbook() {
               {Object.entries(SMARTPHONE_FORMULAS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
           </Field>
-          <Field label="RGB 通道">
-            <select value={sheet.response.channel} disabled={isSmartphoneRatio(sheet.response.formula)}
+          <Field label="RGB 通道" hint={isRatio ? '比值使用公式中指定的通道。' : '可选单通道或相加。'}>
+            <select value={sheet.response.channel} disabled={isRatio}
               onChange={(event) => patchResponse({ channel: event.target.value as SmartphoneResponseSettings['channel'] })}>
-              {['R', 'G', 'B'].map((channel) => <option key={channel}>{channel}</option>)}
+              {SMARTPHONE_CHANNELS.map((channel) => <option key={channel} value={channel}>{channel.replaceAll('+', ' + ')}</option>)}
             </select>
           </Field>
-          <Field label="ROI 代表值">
+          <Field label="ROI 代表值" hint={!isRatio && sheet.response.channel.includes('+') ? '各通道分别取值后相加。' : undefined}>
             <select value={sheet.response.statistic} onChange={(event) =>
               patchResponse({ statistic: event.target.value as SmartphoneResponseSettings['statistic'] })}>
               <option value="mean">平均值</option><option value="median">中位数</option>
@@ -274,7 +286,55 @@ function SmartphoneWorkbook() {
         </div>
       </section>
 
+      {sheet.inverse.generated && sheet.equationProtocol !== protocol && (
+        <div className="notice-note smartphone-protocol-warning" role="status">
+          当前响应为 {responseLabel}。原方程基于 {sheet.inverse.responseName}，请核对后继续反算。
+          <button className="small-button" onClick={() => commit((current) => ({
+            ...current,
+            equationProtocol: protocol,
+            inverse: { ...current.inverse, responseName: responseLabel },
+            rois: current.rois.map((entry) => entry.root ? { ...entry, root: '' } : entry),
+          }))}>确认方程仍适用</button>
+        </div>
+      )}
+
+      <SmartphoneResults
+        key={`results-${activeId}`}
+        sheet={sheet}
+        results={results}
+        activeRoiId={roi?.id ?? ''}
+        onOpenFit={openFit}
+        onSelectRoi={(id) => {
+          selectRoi(id);
+          setEditorExpanded(true);
+          containerRef.current?.querySelector('.smartphone-image-editor')?.scrollIntoView({ block: 'start' });
+        }}
+        onAdd={photo ? () => {
+          const width = Math.max(1, Math.round(photo.width / 4));
+          const height = Math.max(1, Math.round(photo.height / 4));
+          addRoi(createSmartphoneRoi(photo.id, 'rectangle', {
+            x: Math.floor((photo.width - width) / 2), y: Math.floor((photo.height - height) / 2), width, height,
+          }));
+        } : undefined}
+        onPatch={patchRoi}
+        onBatch={(ids, patch) => {
+          const selected = new Set(ids);
+          commit((current) => ({
+            ...current, rois: current.rois.map((entry) => selected.has(entry.id) ? { ...entry, ...patch } : entry),
+          }));
+        }}
+        onDuplicate={(entry) => {
+          const copy = createSmartphoneRoi(entry.photoId, entry.shape, entry);
+          addRoi({
+            ...entry, id: copy.id, sampleNumber: copy.sampleNumber, name: `${entry.name} 副本`,
+            replicate: entry.replicate,
+          });
+        }}
+        onDelete={removeRois}
+      />
+
       <SmartphoneCalibration
+        sectionRef={calibrationRef}
         rows={results.map(({ roi: currentRoi, response }) => ({ roi: currentRoi, response }))}
         settings={sheet.fit}
         onChange={(fit) => commit((current) => ({ ...current, fit }))}
@@ -301,52 +361,8 @@ function SmartphoneWorkbook() {
         responseProtocol={protocol}
       />
 
-      <CalibrationInverse key={`inverse-${activeId}`} batch state={sheet.inverse}
+      <CalibrationInverse key={`inverse-${activeId}`} batch collapsible state={sheet.inverse}
         onChange={changeEquation} unit={sheet.fit.unit} responseLabel={responseLabel} />
-      {sheet.inverse.generated && sheet.equationProtocol !== protocol && (
-        <div className="notice-note smartphone-protocol-warning" role="status">
-          当前响应为 {responseLabel}。原方程基于 {sheet.inverse.responseName}，请核对后继续反算。
-          <button className="small-button" onClick={() => commit((current) => ({
-            ...current,
-            equationProtocol: protocol,
-            inverse: { ...current.inverse, responseName: responseLabel },
-            rois: current.rois.map((entry) => entry.root ? { ...entry, root: '' } : entry),
-          }))}>确认方程仍适用</button>
-        </div>
-      )}
-
-      <SmartphoneResults
-        key={`results-${activeId}`}
-        sheet={sheet}
-        results={results}
-        activeRoiId={roi?.id ?? ''}
-        onSelectRoi={(id) => {
-          selectRoi(id);
-          containerRef.current?.querySelector('.smartphone-image-editor')?.scrollIntoView({ block: 'start' });
-        }}
-        onAdd={photo ? () => {
-          const width = Math.max(1, Math.round(photo.width / 4));
-          const height = Math.max(1, Math.round(photo.height / 4));
-          addRoi(createSmartphoneRoi(photo.id, 'rectangle', {
-            x: Math.floor((photo.width - width) / 2), y: Math.floor((photo.height - height) / 2), width, height,
-          }));
-        } : undefined}
-        onPatch={patchRoi}
-        onBatch={(ids, patch) => {
-          const selected = new Set(ids);
-          commit((current) => ({
-            ...current, rois: current.rois.map((entry) => selected.has(entry.id) ? { ...entry, ...patch } : entry),
-          }));
-        }}
-        onDuplicate={(entry) => {
-          const copy = createSmartphoneRoi(entry.photoId, entry.shape, entry);
-          addRoi({
-            ...entry, id: copy.id, sampleNumber: copy.sampleNumber, name: `${entry.name} 副本`,
-            replicate: entry.replicate,
-          });
-        }}
-        onDelete={removeRois}
-      />
     </div>
   );
 }

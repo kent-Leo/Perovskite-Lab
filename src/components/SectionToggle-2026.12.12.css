@@ -1,0 +1,10 @@
+.section-toggle {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .section-toggle {
+    min-height: 44px;
+  }
+}

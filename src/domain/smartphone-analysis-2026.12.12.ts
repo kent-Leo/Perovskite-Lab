@@ -181,6 +181,10 @@ export function calculateSmartphoneResponses(
   }
 
   const { channel, formula } = settings;
+  const selectedChannels = channel.split('+') as Channel[];
+  const sumSelected = (values: ChannelValues) =>
+    selectedChannels.reduce((sum, key) => sum + values[key], 0);
+
   function forRoi(roi: SmartphoneRoi): SmartphoneResponse {
     const values = measured.get(roi.id);
     if (!values) return { value: null, issue: 'ROI 内无可用像素' };
@@ -196,11 +200,14 @@ export function calculateSmartphoneResponses(
       return responseValue(values[numerator] - correction(numerator), values[denominator] - correction(denominator));
     }
 
-    const intensity = values[channel] - correction(channel);
+    const backgroundIntensity = settings.subtractBackground && background
+      ? sumSelected(background.sums) / background.count
+      : 0;
+    const intensity = sumSelected(values) - backgroundIntensity;
     if (formula === 'I') return responseValue(intensity);
     const blank = blanks.get(roi.photoId);
     if (!blank) return { value: null, issue: '当前照片缺少有效空白探针 ROI' };
-    const reference = blank.sums[channel] / blank.count - correction(channel);
+    const reference = sumSelected(blank.sums) / blank.count - backgroundIntensity;
     switch (formula) {
       case 'I0-I': return responseValue(reference - intensity);
       case 'I/I0': return responseValue(intensity, reference);

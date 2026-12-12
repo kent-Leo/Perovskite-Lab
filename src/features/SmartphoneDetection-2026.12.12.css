@@ -6,6 +6,7 @@
 
 .smartphone-workbook > .panel {
   min-width: 0;
+  margin-bottom: 0;
 }
 
 .smartphone-sheet-bar,
@@ -48,6 +49,7 @@
 }
 
 .smartphone-settings {
+  align-items: flex-start;
   padding: 14px 18px 18px;
 }
 
@@ -168,6 +170,10 @@
   min-width: 120px;
 }
 
+.smartphone-results-table td[data-label='ROI 类型'] {
+  min-width: 108px;
+}
+
 .smartphone-results-table td[data-label='检测状态'] {
   min-width: 150px;
 }
@@ -183,6 +189,12 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+@media (pointer: coarse) {
+  .smartphone-workbook .section-head .smartphone-result-actions .primary {
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 720px) {
@@ -224,6 +236,7 @@
 
   .smartphone-results-table td,
   .smartphone-results-table td[data-label='样品名称'],
+  .smartphone-results-table td[data-label='ROI 类型'],
   .smartphone-results-table td[data-label='检测状态'] {
     min-width: 0;
     padding: 5px;

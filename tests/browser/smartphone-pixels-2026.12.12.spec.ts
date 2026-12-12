@@ -42,7 +42,7 @@ async function mouseDraw(page: Page, shape: '矩形 ROI' | '圆形 ROI', start: 
 
 async function nameAndRole(page: Page, name: string, role: string) {
   await page.getByLabel('ROI 名称').fill(name);
-  await page.getByLabel('ROI 类型').selectOption(role);
+  await page.getByLabel('ROI 类型', { exact: true }).selectOption(role);
 }
 
 test('imports original files and samples original pixels after display transforms and geometry edits', async ({ page }) => {

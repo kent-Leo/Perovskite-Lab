@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Copy, Download, Plus, Trash2 } from 'lucide-react';
 import Papa from 'papaparse';
 import {
@@ -22,6 +22,7 @@ import type { SmartphoneDetectionResult } from '../domain/smartphone-results-202
 import { calibrationEquationFormula } from '../domain/calibration-inverse-2026.12.6';
 import { downloadBlob, exportExcel, filename } from '../services/download';
 import { useWorkspace } from '../state/workspace';
+import { SectionToggle } from './SectionToggle-2026.12.12';
 import { ErrorNote, Field, SectionHead } from './ui';
 
 const CHANNELS = ['R', 'G', 'B'] as const;
@@ -150,11 +151,15 @@ export function SmartphoneQuality({
   analysis?: SmartphoneRoiAnalysis;
   onExposureChange: (photoId: string, values: SmartphoneExposureValues) => void;
 }) {
+  const bodyId = useId();
+  const [expanded, setExpanded] = useState(true);
   if (!activePhoto) return null;
   return (
     <section className="panel" aria-label="图像质量控制">
-      <SectionHead title="图像质量控制" detail={activePhoto.name} />
-      <div className="smartphone-quality">
+      <SectionHead title="图像质量控制" detail={activePhoto.name} action={<SectionToggle
+        name="图像质量控制" expanded={expanded} controls={bodyId} onToggle={() => setExpanded(!expanded)}
+      />} />
+      <div className="smartphone-quality" id={bodyId} hidden={!expanded}>
         <PhotoExposure
           key={activePhoto.id}
           photo={activePhoto}
@@ -255,6 +260,7 @@ interface SmartphoneResultsProps {
   sheet: SmartphoneSheet;
   results: SmartphoneDetectionResult[];
   activeRoiId: string;
+  onOpenFit(): void;
   onSelectRoi(id: string): void;
   onAdd?: () => void;
   onPatch(id: string, patch: Partial<SmartphoneRoi>): void;
@@ -268,9 +274,11 @@ function ResultCell({ label, children, testId }: { label: string; children: Reac
 }
 
 export function SmartphoneResults({
-  sheet, results, activeRoiId, onSelectRoi, onAdd, onPatch, onBatch, onDuplicate, onDelete,
+  sheet, results, activeRoiId, onOpenFit, onSelectRoi, onAdd, onPatch, onBatch, onDuplicate, onDelete,
 }: SmartphoneResultsProps) {
   const { notify } = useWorkspace();
+  const bodyId = useId();
+  const [expanded, setExpanded] = useState(true);
   const [checks, setChecks] = useState<string[]>([]);
   const [batchOpen, setBatchOpen] = useState(false);
   const [batchRole, setBatchRole] = useState<SmartphoneRoi['role'] | ''>('');
@@ -278,7 +286,8 @@ export function SmartphoneResults({
   const selected = results.map(({ roi }) => roi.id).filter((id) => checks.includes(id));
   const selectedSet = new Set(selected);
   const allChecked = results.length > 0 && selected.length === results.length;
-  const columns = ['选择', '样品编号', '样品名称', ...CHANNELS, '响应值 y', '反算浓度 x', '浓度单位', '稀释倍数', '原样品浓度', '检测状态', '操作'];
+  const columns = ['选择', '样品编号', '样品名称', 'ROI 类型', ...CHANNELS, '响应值 y', '反算浓度 x', '浓度单位', '稀释倍数', '原样品浓度', '检测状态', '操作'];
+  const resultDetail = `响应 y：${smartphoneResponseLabel(sheet.response)}${sheet.inverse.generated ? '。原样品浓度 = 反算浓度 × 稀释倍数。' : ''}`;
 
   function download(format: 'csv' | 'xlsx') {
     const rows = exportRows(sheet, results);
@@ -292,8 +301,14 @@ export function SmartphoneResults({
 
   return (
     <section className="panel" aria-label="检测结果">
-      <SectionHead title="检测结果" detail="R、G、B 显示所选平均值或中位数。原样品浓度 = 反算浓度 × 稀释倍数。" />
-      <div className="smartphone-results-body">
+      <SectionHead title="检测结果" detail={resultDetail} action={
+        <div className="smartphone-result-actions">
+          <button type="button" className="small-button primary" disabled={!results.some(({ response }) => response !== null)}
+            onClick={onOpenFit}>拟合标准曲线</button>
+          <SectionToggle name="检测结果" expanded={expanded} controls={bodyId} onToggle={() => setExpanded(!expanded)} />
+        </div>
+      } />
+      <div className="smartphone-results-body" id={bodyId} hidden={!expanded}>
         <div className="smartphone-result-actions">
           <button className="small-button" disabled={!onAdd} onClick={onAdd}><Plus size={15} />新增样品</button>
           <button className="small-button" disabled={!selected.length} onClick={() => setBatchOpen(!batchOpen)}>批量编辑</button>
@@ -343,6 +358,12 @@ export function SmartphoneResults({
                 <ResultCell label="样品名称">
                   <input aria-label={`样品名称 ${inputName}`} value={roi.name}
                     onChange={(event) => onPatch(roi.id, { name: event.target.value })} />
+                </ResultCell>
+                <ResultCell label="ROI 类型">
+                  <select aria-label={`样品 ${inputName} 的 ROI 类型`} value={roi.role}
+                    onChange={(event) => onPatch(roi.id, { role: event.target.value as SmartphoneRoi['role'] })}>
+                    {ROLE_ENTRIES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                  </select>
                 </ResultCell>
                 {CHANNELS.map((channel) => <ResultCell key={channel} label={channel} testId={`smartphone-${channel}`}>
                   {format(analysis?.channels?.[channel][sheet.response.statistic])}

@@ -9,6 +9,8 @@ import {
 } from '../src/domain/smartphone-analysis-2026.12.12';
 import {
   normalizeSmartphoneSheet,
+  smartphoneProtocol,
+  smartphoneResponseLabel,
   type SmartphoneExif,
   type SmartphonePhoto,
   type SmartphoneResponseSettings,
@@ -107,6 +109,50 @@ describe('same-photo correction', () => {
     expect(ratio.other).toEqual({ value: null, issue: '当前照片缺少有效空白探针 ROI' });
     const zero = calculateSmartphoneResponses(regions, analysis, { ...settings, formula: 'I0/I' });
     expect(zero.bg).toEqual({ value: null, issue: '响应公式的分母为零' });
+  });
+
+  it.each([
+    ['R', 60], ['G', 36], ['B', 40],
+    ['R+G', 96], ['R+B', 100], ['G+B', 76], ['R+G+B', 136],
+  ] as const)('uses %s for the corrected intensity and keeps fixed color ratios independent', (channel, expected) => {
+    const response = { ...settings, channel, statistic: 'median' as const };
+    const intensity = calculateSmartphoneResponses(regions, analysis, response);
+    expect(intensity.sample.value).toBe(expected);
+    const ratio = calculateSmartphoneResponses(regions, analysis, { ...response, formula: 'G/R' });
+    expect(ratio.sample.value).toBe(36 / 60);
+    expect(smartphoneProtocol({ ...response, formula: 'G/R' })).toBe('["G/R","","median",true]');
+  });
+
+  it('uses the same channel sum for the signal and the blank reference', () => {
+    const output = calculateSmartphoneResponses(regions, analysis, {
+      ...settings, channel: 'R+G+B', statistic: 'median', formula: 'I/I0',
+    });
+    expect(output.sample.value).toBe(136 / 116);
+    expect(output.blank.value).toBe(1);
+  });
+
+  it('sums the selected channel medians independently', () => {
+    const sample = roi('sample');
+    const measured = analyzeSmartphonePixels(sample, [pixels([
+      [200, 0, 10, 255], [0, 70, 30, 255], [40, 10, 0, 255],
+    ])]);
+    const output = calculateSmartphoneResponses([sample], { sample: measured }, {
+      ...settings, channel: 'R+G+B', statistic: 'median', subtractBackground: false,
+    });
+    expect(output.sample.value).toBe(60);
+  });
+});
+
+describe('saved RGB response settings', () => {
+  it('preserves a combined channel choice and keeps legacy protocols compatible', () => {
+    const restored = normalizeSmartphoneSheet({ response: { channel: 'G+B', statistic: 'median' } }, 'µmol/L');
+    expect(restored.response.channel).toBe('G+B');
+    expect(smartphoneResponseLabel(restored.response)).toBe('I · G+B · 各通道中位数之和');
+    expect(normalizeSmartphoneSheet(JSON.parse(JSON.stringify(restored)), 'µmol/L').response).toEqual(restored.response);
+    const legacy = normalizeSmartphoneSheet({ response: { channel: 'B' } }, 'µmol/L');
+    expect(smartphoneProtocol(legacy.response)).toBe('["I","B","mean",false]');
+    const malformed = normalizeSmartphoneSheet({ response: { channel: 'G+G' } }, 'µmol/L');
+    expect(malformed.response.channel).toBe('G');
   });
 });
 
