@@ -34,7 +34,6 @@ test('independent units preserve recipes, synchronize export and survive refresh
   await targetUnit.selectOption('µmol/L');
   await expect(page.getByLabel('梯度目标浓度 4', { exact: true })).toHaveValue('1');
   await expect(page.getByLabel('梯度母液体积 4', { exact: true })).toHaveText('100');
-  await page.screenshot({ path: info.outputPath('浓度梯度-v0.5.5-2026.10.20.png'), fullPage: true, animations: 'disabled' });
 });
 
 test('invalid draft rows stay in place and incompatible units do not mutate data', async ({ page }) => {
@@ -50,7 +49,7 @@ test('invalid draft rows stay in place and incompatible units do not mutate data
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('legacy storage migrates and the gradient fits a mobile screen', async ({ page }, info) => {
+test('legacy storage migrates and the gradient fits a mobile screen', async ({ page }) => {
   await page.waitForTimeout(650);
   await page.evaluate(() => {
     const key = 'perovskite-lab-workspace-v1';
@@ -65,5 +64,4 @@ test('legacy storage migrates and the gradient fits a mobile screen', async ({ p
   await expect(page.getByLabel('梯度母液体积 2', { exact: true })).toHaveText('100');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  await page.screenshot({ path: info.outputPath('浓度梯度手机-v0.5.5-2026.10.20.png'), fullPage: true, animations: 'disabled' });
 });

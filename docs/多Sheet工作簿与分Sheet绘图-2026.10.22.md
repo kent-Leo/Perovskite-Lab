@@ -118,10 +118,4 @@ interface WorkbookState {
 
 ## 验证
 
-`npm test`：96 项单元测试通过。`npm run test:browser`：55 项浏览器测试通过（原有 50 项 + 新增多 sheet 5 项）。`npm run build` 通过。验证截图见 [验证截图-v0.5.5-2026.10.22](../验证截图-v0.5.5-2026.10.22/)。
-
-## 预览
-
-![全部 sheet 平铺绘图](../验证截图-v0.5.5-2026.10.22/全部sheet平铺绘图-v0.5.5-2026.10.22.png)
-
-![光谱工作台多 sheet 表格](../验证截图-v0.5.5-2026.10.22/光谱工作台多sheet表格-v0.5.5-2026.10.22.png)
+`npm test`：96 项单元测试通过。`npm run test:browser`：55 项浏览器测试通过（原有 50 项 + 新增多 sheet 5 项）。`npm run build` 通过。

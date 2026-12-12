@@ -1,12 +1,10 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { versionTag } from './version-tag-2026.11.5';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import path from 'node:path';
 import { PDFDocument, PDFName, PDFDict } from 'pdf-lib';
 import { SONG_FONT_FAMILY } from '../../src/domain/chart-fonts-2026.11.3';
 
-const evidence = path.resolve(process.env.LAB_EVIDENCE_DIR || 'docs/验收-绘图校验与宋体-v0.9.3-2026.11.3');
 const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 const panel = (page: Page) => page.getByRole('region', { name: '粘贴原始光谱数据', exact: true });
 const cell = (page: Page, row: number, column: number) =>
@@ -32,8 +30,6 @@ test('invalid spectrum cells stay visibly red when selected, edited, undone and 
   await expect(panel(page).getByRole('button', { name: '根据表格绘图', exact: true })).toBeDisabled();
   await expect(page.getByTestId('spectra-chart').locator('polyline')).toHaveCount(6);
   await expect(cell(page, 1, 2)).not.toHaveAttribute('aria-invalid');
-  mkdirSync(evidence, { recursive: true });
-  await panel(page).screenshot({ path: path.join(evidence, '无效数值标红-v0.9.3-2026.11.3.png') });
   await input.fill('20');
   await expect(input).not.toHaveAttribute('aria-invalid');
   await panel(page).getByRole('button', { name: '撤销工作表修改', exact: true }).click();
@@ -77,8 +73,6 @@ test('mobile mapping excludes unused text columns from red errors and preserves 
   await page.reload();
   await expectRed(cell(page, 2, 2));
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  mkdirSync(evidence, { recursive: true });
-  await panel(page).screenshot({ path: path.join(evidence, '手机标红-v0.9.3-2026.11.3.png') });
 });
 
 test('Song font persists, embeds in SVG and PDF, and renders the same PNG after font switching', async ({ page }, info) => {
@@ -94,8 +88,6 @@ test('Song font persists, embeds in SVG and PDF, and renders the same PNG after 
   await page.reload();
   await expect(page.getByLabel('字体', { exact: true })).toHaveValue(SONG_FONT_FAMILY);
   await page.evaluate(() => document.fonts.ready);
-  mkdirSync(evidence, { recursive: true });
-  await page.locator('.chart-layout').screenshot({ path: path.join(evidence, '宋体图表-v0.9.3-2026.11.3.png') });
 
   async function download(format: 'SVG' | 'PNG' | 'PDF', stem: string) {
     const pending = page.waitForEvent('download');

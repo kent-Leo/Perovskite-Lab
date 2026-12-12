@@ -8,7 +8,7 @@ import {
   TIMES_SUBSTITUTE_FAMILY,
 } from '../../src/domain/chart-fonts-2026.11.3';
 
-const evidence = path.resolve(process.env.LAB_EVIDENCE_DIR || 'docs/验收-中西文字体-2026.11.5');
+const evidence = path.resolve(process.env.LAB_EVIDENCE_DIR || 'test-results/font-mix-2026.11.5');
 const workspaceStyle = (page: Page, kind = 'spectra') =>
   page.evaluate(
     (key) =>
@@ -95,12 +95,6 @@ test('宋体 + Times New Roman 预设让中西文分别使用独立字体并持�
   // 旋转的左轴标题同样区分中西文。
   const rotated = chart.locator('text[transform^="rotate"]');
   await expect(rotated.locator('tspan')).toHaveCount(2);
-
-  mkdirSync(evidence, { recursive: true });
-  await page.locator('.chart-layout').first().screenshot({
-    path: path.join(evidence, '中西文混排预览-2026.11.5.png'),
-    animations: 'disabled',
-  });
 });
 
 test('修改中文字体不覆盖西文设置，反之亦然，且实时预览同步', async ({ page }) => {

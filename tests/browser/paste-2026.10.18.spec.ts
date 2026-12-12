@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
 
 test('pasted Excel data draws multiple spectra and edits update the same batch', async ({
   page,
-}, info) => {
+}) => {
   const panel = page.getByRole('region', { name: '粘贴原始光谱数据', exact: true });
   await paste(
     panel.getByLabel('原始数据第 1 行第 1 列', { exact: true }),
@@ -23,11 +23,6 @@ test('pasted Excel data draws multiple spectra and edits update the same batch',
   );
   await expect(panel).toContainText('可绘制 2 条光谱 · 6 个数据点');
   await expect(panel.getByLabel('起始行包含列名', { exact: true })).toBeChecked();
-  await page.screenshot({
-    path: info.outputPath('粘贴表格-2026.10.18.png'),
-    fullPage: true,
-    animations: 'disabled',
-  });
   await panel.getByRole('button', { name: '根据表格绘图', exact: true }).click();
   await expect(page.getByTestId('spectra-chart').locator('polyline')).toHaveCount(2);
   await expect(page.getByTestId('spectra-chart')).toContainText('Cd²⁺ + 河水');
@@ -39,11 +34,6 @@ test('pasted Excel data draws multiple spectra and edits update the same batch',
   await expect(panel.getByLabel('原始光谱 第 3 列备注', { exact: true })).toHaveValue(
     '河水加标 · 2 µM',
   );
-  await page.screenshot({
-    path: info.outputPath('粘贴绘图预览-2026.10.18.png'),
-    fullPage: true,
-    animations: 'disabled',
-  });
   await page.waitForTimeout(650);
   const saved = await page.evaluate(() =>
     JSON.parse(localStorage.getItem('perovskite-lab-workspace-v1') || '{}'),
@@ -84,7 +74,7 @@ test('headerless single spectrum and invalid corrections preserve the current ch
 
 test('pasting at an offset, continuous scrolling and column selection remain usable on mobile', async ({
   page,
-}, info) => {
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const panel = page.getByRole('region', { name: '粘贴原始光谱数据', exact: true });
   const text =
@@ -101,11 +91,6 @@ test('pasting at an offset, continuous scrolling and column selection remain usa
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
     true,
   );
-  await page.screenshot({
-    path: info.outputPath('手机粘贴表格-2026.10.18.png'),
-    fullPage: true,
-    animations: 'disabled',
-  });
   await panel.getByRole('button', { name: '根据表格绘图', exact: true }).click();
   await expect(page.getByTestId('spectra-chart').locator('polyline')).toHaveCount(1);
 });

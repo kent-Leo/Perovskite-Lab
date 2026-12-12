@@ -83,7 +83,6 @@ test('SVG / 300 与 600 dpi PNG / PDF / Excel 导出对应同一份分组数据�
   const rows = XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets['统计结果'], { header: 1, defval: null });
   expect(rows).toHaveLength(46);
   expect(rows[4][4]).toBeNull(); expect(rows[1].slice(4)).toEqual([500, 15, null, null, 'sd', 15]);
-  await chart(page).screenshot({ path: path.join(evidence, '分组预览-2026.11.6.png') });
 });
 
 test('长标签和不同角度、四种图例位置都位于导出画布内', async ({ page }) => {

@@ -116,7 +116,6 @@ test('模型建议经用户应用生成预览，确认前禁止导出；旧建�
   await expect(apply).toBeVisible();
   await region.getByLabel('异常识别阈值 / σ').fill('6');
   await expect(region.getByRole('button', { name: '参数已变化，请重新提问' })).toBeDisabled();
-  await page.screenshot({ path: 'test-results/AI多轮对话-操作预览-2026.10.25.png', fullPage: true });
 });
 
 test('缺少Key、额度失败、取消、重新生成和清除均显示真实状态', async ({ page }) => {
@@ -154,7 +153,6 @@ test('390px手机聊天无横向溢出，并隐藏输入中粘贴的Key', async 
   const region = await start(page, false);
   await ask(page, `你好 ${key}`); await expect(region.getByRole('log')).toContainText('[密钥已隐藏]');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: 'test-results/AI多轮对话-手机端-2026.10.25.png', fullPage: true });
 });
 
 test('删除或清空正在请求的文件会话后，迟到回复不能重新出现', async ({ page }) => {

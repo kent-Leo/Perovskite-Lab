@@ -1,10 +1,4 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
-import path from 'node:path';
-
-const SHOT_DIR = path.resolve('验证截图-v0.7.0-2026.10.24');
-mkdirSync(SHOT_DIR, { recursive: true });
-const shot = (name: string) => path.join(SHOT_DIR, `${name}-v0.7.0-2026.10.24.png`);
 
 /** Paste a rectangular TSV block into a worksheet cell (same approach as the older specs). */
 async function paste(cell: Locator, text: string) {
@@ -40,7 +34,7 @@ test.beforeEach(async ({ page }) => {
 
 test('光谱工作台: 多 sheet 粘贴绘图、全部 sheet 平铺、切回、重命名与刷新持久化', async ({
   page,
-}, info) => {
+}) => {
   // Demo workspace starts with one sheet and six plotted spectra.
   await expect(page.getByTestId('spectra-chart').locator('polyline')).toHaveCount(6);
   await expect(sheetTab(page, '原始光谱')).toHaveAttribute('aria-pressed', 'true');
@@ -65,12 +59,6 @@ test('光谱工作台: 多 sheet 粘贴绘图、全部 sheet 平铺、切回、�
   await expect(page.getByTestId('spectra-chart').locator('polyline')).toHaveCount(2);
   await expect(page.locator('.chart-head')).toContainText('Sheet 2');
   await expect(plotTab(page, 'Sheet 2')).toHaveAttribute('aria-pressed', 'true');
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({
-    path: shot('光谱工作台多sheet表格'),
-    fullPage: true,
-    animations: 'disabled',
-  });
 
   // Switching back restores the demo spectra untouched.
   await plotTab(page, '原始光谱').click();
@@ -84,11 +72,6 @@ test('光谱工作台: 多 sheet 粘贴绘图、全部 sheet 平铺、切回、�
   await expect(page.locator('[data-testid="gallery-chart-raw"] h3')).toHaveText('原始光谱');
   await expect(page.locator('[data-testid="gallery-chart-raw-2"] h3')).toHaveText('Sheet 2');
   await expect(page.locator('.sheet-gallery-chart svg')).toHaveCount(2);
-  await page.screenshot({
-    path: shot('全部sheet平铺绘图'),
-    fullPage: true,
-    animations: 'disabled',
-  });
 
   // A gallery card switches the view back to that sheet.
   await page.getByRole('button', { name: '查看 sheet Sheet 2', exact: true }).click();
@@ -119,7 +102,7 @@ test('光谱工作台: 多 sheet 粘贴绘图、全部 sheet 平铺、切回、�
   await expect(page.getByTestId('spectra-chart').locator('polyline')).toHaveCount(2);
 });
 
-test('对象筛选: 新 sheet 数据隔离、全部 sheet 视图与刷新持久化', async ({ page }, info) => {
+test('对象筛选: 新 sheet 数据隔离、全部 sheet 视图与刷新持久化', async ({ page }) => {
   await gotoPage(page, '对象筛选');
   await expect(sheetTab(page, '分析对象')).toHaveAttribute('aria-pressed', 'true');
   const originalBars = await page.getByTestId('screening-chart').locator('rect').count();
@@ -142,11 +125,6 @@ test('对象筛选: 新 sheet 数据隔离、全部 sheet 视图与刷新持久�
   expect(await page.getByTestId('screening-chart').locator('rect').count()).toBeGreaterThan(0);
   await expect(page.locator('.chart-head')).toContainText('Sheet 2');
   await expect(page.locator('.chart-head')).toContainText('2 个对象');
-  await page.screenshot({
-    path: shot('对象筛选多sheet'),
-    fullPage: true,
-    animations: 'disabled',
-  });
 
   // Switching back restores the untouched demo sheet.
   await sheetTab(page, '分析对象').click();
@@ -173,7 +151,7 @@ test('对象筛选: 新 sheet 数据隔离、全部 sheet 视图与刷新持久�
   await expect(page.getByTestId('screening-chart').locator('rect')).toHaveCount(originalBars);
 });
 
-test('校准与检出限: 新 sheet 继承方法设置、拟合绘图与刷新持久化', async ({ page }, info) => {
+test('校准与检出限: 新 sheet 继承方法设置、拟合绘图与刷新持久化', async ({ page }) => {
   await gotoPage(page, '校准与检出限');
   await expect(sheetTab(page, '校准数据')).toHaveAttribute('aria-pressed', 'true');
   const originalCircles = await page.getByTestId('calibration-chart').locator('circle').count();
@@ -198,11 +176,6 @@ test('校准与检出限: 新 sheet 继承方法设置、拟合绘图与刷新�
   await expect(page.getByTestId('calibration-chart').locator('polyline')).toHaveCount(1);
   await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(page.locator('.chart-head')).toContainText('Sheet 2');
-  await page.screenshot({
-    path: shot('校准多sheet'),
-    fullPage: true,
-    animations: 'disabled',
-  });
 
   // Previous sheet restores its demo calibration points.
   await sheetTab(page, '校准数据').click();
@@ -229,7 +202,7 @@ test('校准与检出限: 新 sheet 继承方法设置、拟合绘图与刷新�
 
 test('浓度梯度: 新建 sheet 默认目标浓度、切回恢复、刷新保留与删除当前 sheet', async ({
   page,
-}, info) => {
+}) => {
   await gotoPage(page, '浓度梯度');
   await expect(sheetTab(page, '梯度配液')).toHaveAttribute('aria-pressed', 'true');
   const targets = page.getByLabel('目标浓度', { exact: true });
@@ -243,11 +216,6 @@ test('浓度梯度: 新建 sheet 默认目标浓度、切回恢复、刷新保�
   await expect(targets).toHaveValue('0, 0.1, 0.5, 1, 2, 5, 10');
   await targets.fill('1, 2, 3');
   await expect(targets).toHaveValue('1, 2, 3');
-  await page.screenshot({
-    path: shot('浓度梯度多sheet'),
-    fullPage: true,
-    animations: 'disabled',
-  });
 
   // Each sheet keeps its own recipe when switching.
   await sheetTab(page, '梯度配液').click();
@@ -289,12 +257,6 @@ test('390px 手机端: 多 sheet 界面与全部 sheet 视图不横向溢出', a
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
   ).toBe(true);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({
-    path: shot('手机端多sheet'),
-    fullPage: true,
-    animations: 'disabled',
-  });
 
   await page.getByRole('button', { name: '全部 sheet', exact: true }).click();
   await expect(page.locator('.sheet-gallery-card')).toHaveCount(2);

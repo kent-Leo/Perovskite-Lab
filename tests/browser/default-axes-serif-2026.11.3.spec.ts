@@ -1,11 +1,9 @@
 import { test, expect, type Locator } from '@playwright/test';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import path from 'node:path';
 import { PDFDocument, PDFName, PDFDict } from 'pdf-lib';
 import { SERIF_FONT_FAMILY, SERIF_FONT_FILE, SONG_FONT_FAMILY } from '../../src/domain/chart-fonts-2026.11.3';
 
-const evidence = path.resolve('docs/验收-四边轴与衬线字体-2026.11.3');
 const hash = (buffer: Buffer) => createHash('sha256').update(buffer).digest('hex');
 async function assertDefaultAxes(chart: Locator) {
   await expect(chart.locator('[data-axis]')).toHaveCount(4);
@@ -85,8 +83,6 @@ test('Claude-style serif keeps mixed Chinese/scientific text in portable SVG, PN
   expect(await page.evaluate(() => document.fonts.check('16px "Perovskite Lab Song"', '河水样品'))).toBe(true);
   await assertDefaultAxes(page.getByTestId('spectra-chart'));
   await expect(page.getByTestId('spectra-chart').locator('svg')).toHaveAttribute('font-family', `${SERIF_FONT_FAMILY}, ${SONG_FONT_FAMILY}, serif`);
-  mkdirSync(evidence, { recursive: true });
-  await page.locator('.chart-layout').screenshot({ path: path.join(evidence, '四边轴与衬线预览-2026.11.3.png') });
 
   async function download(format: 'PNG' | 'SVG' | 'PDF') {
     const event = page.waitForEvent('download');
@@ -125,6 +121,4 @@ test('Claude-style serif keeps mixed Chinese/scientific text in portable SVG, PN
   expect(difference).toBeLessThan(0.00001);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  await expect(page.locator('.toast')).toHaveCount(0, { timeout: 10000 });
-  await page.locator('.chart-layout').screenshot({ path: path.join(evidence, '手机衬线图表-2026.11.3.png'), animations: 'disabled' });
 });

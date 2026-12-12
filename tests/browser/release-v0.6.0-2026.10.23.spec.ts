@@ -1,19 +1,4 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
-import path from 'node:path';
-import { APP_VERSION } from '../../src/version-v0.9.0-2026.10.27';
-import { dateStamp } from '../../src/services/download';
-
-/**
- * v0.6.0 release verification screenshots.
- *
- * They are produced by the normal browser suite so the README images always
- * match the shipped build: per-sheet chart titles, optional data-point values
- * and the repaired drag-to-select behaviour.
- */
-const SHOT_DIR = path.resolve(`验证截图-v${APP_VERSION}-${dateStamp()}`);
-mkdirSync(SHOT_DIR, { recursive: true });
-const shot = (name: string) => path.join(SHOT_DIR, `${name}-v${APP_VERSION}-${dateStamp()}.png`);
 
 const paste = async (cell: Locator, text: string) => {
   await cell.evaluate((input, value) => {
@@ -40,25 +25,17 @@ test('数据点数值：对象筛选 / 校准曲线 / 单条光谱', async ({ pa
   await expect(page.getByTestId('chart-title')).toHaveText('分析对象筛选');
   await page.getByLabel('显示数据点数值', { exact: true }).check();
   await expect(page.getByTestId('screening-chart').locator('[data-point-value]')).toHaveCount(6);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: shot('数据点数值-对象筛选'), fullPage: true, animations: 'disabled' });
 
   // 校准与检出限：只标测量点，不标线性拟合线端点。
   await gotoPage(page, '校准与检出限');
   await page.getByLabel('显示数据点数值', { exact: true }).check();
   await expect(page.getByTestId('calibration-chart').locator('[data-point-value]')).toHaveCount(6);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: shot('数据点数值-校准曲线'), fullPage: true, animations: 'disabled' });
 
   // 单条光谱：数值标在每个数据点旁（演示数据每条 161 点，单条更易读）。
   await gotoPage(page, '光谱工作台');
   await page.getByRole('button', { name: '单条光谱', exact: true }).click();
   await page.getByLabel('显示数据点数值', { exact: true }).check();
   await expect(page.getByTestId('spectra-chart').locator('[data-point-value]')).toHaveCount(161);
-  await page.locator('.chart-card').screenshot({
-    path: shot('数据点数值-单条光谱'),
-    animations: 'disabled',
-  });
 
   // 切到其他页面再回来，勾选状态随样式保留。
   await gotoPage(page, '对象筛选');
@@ -86,8 +63,6 @@ test('每个 sheet 的图表标题独立：按 sheet 保存且不带 sheet 名',
   await panel.getByRole('button', { name: '根据表格绘图', exact: true }).click();
   await expect(page.getByTestId('spectra-chart').locator('polyline')).toHaveCount(2);
   await expect(page.getByTestId('chart-title')).toHaveText('Sheet 2 响应图');
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: shot('每sheet图表标题'), fullPage: true, animations: 'disabled' });
 
   // 切回原始光谱 sheet：恢复它自己的标题。
   await page
@@ -105,11 +80,6 @@ test('每个 sheet 的图表标题独立：按 sheet 保存且不带 sheet 名',
   await expect(
     page.locator('[data-testid="gallery-chart-raw-2"] .sheet-gallery-chart svg'),
   ).toContainText('Sheet 2 响应图');
-  await page.screenshot({
-    path: shot('全部sheet各自的图表标题'),
-    fullPage: true,
-    animations: 'disabled',
-  });
 });
 
 test('表格拖拽框选：输入数据后与快速拖动', async ({ page }) => {
@@ -128,10 +98,6 @@ test('表格拖拽框选：输入数据后与快速拖动', async ({ page }) => 
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 1 });
   await page.mouse.up();
   await expect(page.getByLabel('工作表当前选区')).toHaveText('A1:C4');
-  await panel.locator('.worksheet').screenshot({
-    path: shot('表格拖拽框选'),
-    animations: 'disabled',
-  });
 });
 
 test('390px 手机端：表格与图表标题', async ({ page }) => {
@@ -141,5 +107,4 @@ test('390px 手机端：表格与图表标题', async ({ page }) => {
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
   ).toBe(true);
-  await page.screenshot({ path: shot('手机端'), fullPage: true, animations: 'disabled' });
 });

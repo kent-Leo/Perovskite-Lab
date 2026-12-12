@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { analyzeRecognition, asQuenchingInput, demoRecognition, ionColor, recognitionFingerprint, ward } from '../src/domain/recognition-2026.10.27';
 import { hierarchySVG } from '../src/domain/recognition-charts-2026.10.27';
 import { chemicalRuns, chemicalText, placeIonLabels, scorePlot, scoresSVG, treeStyle } from '../src/domain/recognition-paper-charts-v0.9.2-2026.10.29';
@@ -125,10 +125,11 @@ describe('paper recognition charts', () => {
     expect(analyzeRecognition(upgraded).hierarchy).toEqual(before.hierarchy);
   });
 
-  it('uses the branch release in the package, current app and worksheet entry points', () => {
-    const packageData = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-    expect(APP_VERSION).toBe('1.4.0'); expect(packageData.version).toBe(APP_VERSION);
-    for (const file of ['../index.html', '../worksheet-v0.2.0-2026.10.19.html'])
-      expect(readFileSync(new URL(file, import.meta.url), 'utf8')).toContain(`v${APP_VERSION}`);
+  it('documents the current application version and links to its launcher', () => {
+    const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+    expect(readme).toContain(`**v${APP_VERSION}**`);
+    const launcher = readme.match(/\]\((打开前端-v[^)]+\.command)\)/)?.[1];
+    expect(launcher).toContain(`-v${APP_VERSION}-`);
+    expect(existsSync(new URL(`../${launcher}`, import.meta.url))).toBe(true);
   });
 });

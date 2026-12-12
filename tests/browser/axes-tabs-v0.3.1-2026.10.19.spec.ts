@@ -10,7 +10,7 @@ const pages = [
 async function navigate(page: Page, name: string) {
   await page.getByRole('link', { name, exact: true }).click();
 }
-test('all four sheet names commit with Enter or blur, survive navigation/reload, and leave data unchanged', async ({ page }, info) => {
+test('all four sheet names commit with Enter or blur, survive navigation/reload, and leave data unchanged', async ({ page }) => {
   await page.goto('/');
   const original = await page.evaluate(() => {
     // The initial workspace is saved asynchronously.
@@ -41,7 +41,6 @@ test('all four sheet names commit with Enter or blur, survive navigation/reload,
   await navigate(page, '光谱工作台');
   await expect(page.getByTestId('spectra-chart').locator('polyline')).toHaveCount(original);
   await expect(page.getByRole('button', { name: '重命名标签 实验表 1', exact: true })).toBeVisible();
-  await page.locator('.worksheet').first().screenshot({ path: info.outputPath('标签改名-v0.3.1-2026.10.19.png') });
 });
 
 test('sheet names reject whitespace and support Escape and double click without changing cells', async ({ page }) => {
@@ -62,7 +61,7 @@ test('sheet names reject whitespace and support Escape and double click without 
 });
 
 for (const [name, kind] of [['光谱工作台', 'spectra'], ['对象筛选', 'screening'], ['校准与检出限', 'calibration']] as const) {
-  test(`${name}: edits four axes independently, draws tick direction/length and persists settings`, async ({ page }, info) => {
+  test(`${name}: edits four axes independently, draws tick direction/length and persists settings`, async ({ page }) => {
     await page.goto('/');
     await navigate(page, name);
     await page.getByRole('button', { name: '坐标', exact: true }).click();
@@ -107,8 +106,6 @@ for (const [name, kind] of [['光谱工作台', 'spectra'], ['对象筛选', 'sc
     }
     await page.getByRole('button', { name: '右轴', exact: true }).click();
     await expect(page.getByLabel('右轴刻度线', { exact: true })).toHaveValue('none');
-    await page.screenshot({ path: info.outputPath(`${kind}-四轴-v0.3.1-2026.10.19.png`), fullPage: true });
-    await chart.screenshot({ path: info.outputPath(`${kind}-图表-v0.3.1-2026.10.19.png`) });
     await page.getByLabel('显示右轴', { exact: true }).uncheck();
     await expect(chart.locator('[data-axis="right"]')).toHaveCount(0);
   });
@@ -143,7 +140,7 @@ test('four axes export to SVG, PNG and PDF with versioned filenames', async ({ p
   }
 });
 
-test('old workspace settings/data survive upgrade and charts stay within the viewport on mobile', async ({ page }, info) => {
+test('old workspace settings/data survive upgrade and charts stay within the viewport on mobile', async ({ page }) => {
   await page.goto('/');
   await page.waitForTimeout(650);
   await page.evaluate(() => {
@@ -169,7 +166,6 @@ test('old workspace settings/data survive upgrade and charts stay within the vie
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   }
-  await page.screenshot({ path: info.outputPath('手机-v0.3.1-2026.10.19.png'), fullPage: true });
 });
 
 test('inward/outward ticks point correctly on each edge and zero length hides only ticks', async ({ page }) => {
@@ -197,7 +193,7 @@ test('inward/outward ticks point correctly on each edge and zero length hides on
   }
 });
 
-test('large fonts, long category names and four titles fit inside the exported SVG', async ({ page }, info) => {
+test('large fonts, long category names and four titles fit inside the exported SVG', async ({ page }) => {
   await page.goto('/');
   await page.waitForTimeout(650);
   await page.evaluate(() => {
@@ -235,5 +231,4 @@ test('large fonts, long category names and four titles fit inside the exported S
     return errors;
   });
   expect(errors).toEqual([]);
-  await chart.screenshot({ path: info.outputPath('长标签大字号-v0.3.1-2026.10.19.png') });
 });

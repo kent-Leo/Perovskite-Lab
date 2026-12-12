@@ -118,7 +118,6 @@ try {
   const version = await app.evaluate(({ app: electronApp }) => electronApp.getVersion());
   const title = await windowTitle(app);
   const origin = await win.evaluate(() => location.origin);
-  if (process.env.SHOT) await win.screenshot({ path: process.env.SHOT, fullPage: false });
   const font = await win.evaluate(async () => {
     const response = await fetch('./fonts/PerovskiteLabSong-Regular-2026.11.3.woff');
     return { ok: response.ok, bytes: (await response.arrayBuffer()).byteLength };

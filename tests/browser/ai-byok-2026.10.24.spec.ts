@@ -1,6 +1,6 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
 import { versionTag } from './version-tag-2026.11.5';
-import { readFile, mkdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import * as XLSX from 'xlsx';
 import { AI_STORAGE_KEY } from '../../src/state/ai-session-2026.10.24';
 const SECRET = 'test-user-key-not-real-2026.10.24';
@@ -74,9 +74,6 @@ test('TXT → unconfirmed AI suggestions → preview → apply → auditable Exc
   expect(JSON.stringify(all)).not.toContain(SECRET);
   await expect(page.getByTestId('spectra-chart').locator('polyline')).toHaveAttribute('points', originalLine!);
   await expect(page.getByTestId('spectra-chart').locator('polyline')).toHaveCount(1);
-  await mkdir('验证截图-AI-BYOK-2026.10.24', { recursive: true });
-  await expect(page.locator('.toast')).toHaveCount(0, { timeout: 10000 });
-  await p.screenshot({ path: '验证截图-AI-BYOK-2026.10.24/AI处理与导出-2026.10.24.png', animations: 'disabled' });
   expect(errors).toEqual([]);
 });
 
@@ -256,7 +253,4 @@ test('switching sheets clears results but keeps session key; mobile controls sta
   await page.setViewportSize({ width: 390, height: 844 });
   await p.scrollIntoViewIfNeeded();
   expect(await p.evaluate((el) => el.getBoundingClientRect().right)).toBeLessThanOrEqual(391);
-  await mkdir('验证截图-AI-BYOK-2026.10.24', { recursive: true });
-  await expect(page.locator('.toast')).toHaveCount(0, { timeout: 10000 });
-  await p.screenshot({ path: '验证截图-AI-BYOK-2026.10.24/移动端设置-2026.10.24.png', animations: 'disabled' });
 });
