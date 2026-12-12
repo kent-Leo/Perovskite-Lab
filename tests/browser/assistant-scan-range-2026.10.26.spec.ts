@@ -31,7 +31,6 @@ test('扫描范围默认完整、逐文件隔离、裁剪导出、恢复完整�
   expect(XLSX.utils.sheet_to_json(wb.Sheets['原始数据'])).toHaveLength(101);
   const processed = XLSX.utils.sheet_to_json<Record<string,unknown>>(wb.Sheets['处理后数据']);
   expect(processed).toHaveLength(61); expect(processed[0].波长_nm).toBe(480); expect(processed.at(-1)!.波长_nm).toBe(540);
-  await region.getByLabel('扫描范围设置').screenshot({path:'test-results/扫描范围-2026.10.26.png'});
   await region.getByRole('button',{name:'恢复完整范围',exact:true}).click();
   await expect(from).toHaveValue('450'); await expect(to).toHaveValue('550');
   await expect(downloadButton).toBeDisabled();
@@ -56,5 +55,4 @@ test('空值、逆序、越界、少于5点均禁止确认和导出；手机布�
   }
   await from.fill('480'); await to.fill('540');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  await page.getByLabel('扫描范围设置').screenshot({path:'test-results/扫描范围-手机端-2026.10.26.png'});
 });

@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
 
 test('all four pages use worksheets and the application displays its version', async ({
   page,
-}, info) => {
+}) => {
   await expect(page).toHaveTitle(`Perovskite Lab v${APP_VERSION} · 科研工作台`);
   await expect(page.locator('.sidebar')).toContainText(`v${APP_VERSION}`);
   await expect(page.locator('.version-label')).toHaveText(`PEROVSKITE LAB / v${APP_VERSION}`);
@@ -33,19 +33,6 @@ test('all four pages use worksheets and the application displays its version', a
     await expect(page.getByRole('grid')).toHaveCount(count);
     await expect(page.getByRole('grid').first()).toContainText('名称');
     await expect(page.getByRole('grid').first()).toContainText('单位');
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.screenshot({
-      path: info.outputPath(`${name}-v0.5.5-2026.10.19.png`),
-      fullPage: true,
-      animations: 'disabled',
-    });
-    await page
-      .locator('.worksheet')
-      .first()
-      .screenshot({
-        path: info.outputPath(`${name}-工作表-v0.5.5-2026.10.19.png`),
-        animations: 'disabled',
-      });
   }
 });
 

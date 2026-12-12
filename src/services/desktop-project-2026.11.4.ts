@@ -1,5 +1,6 @@
 import { APP_VERSION } from '../version-v0.9.0-2026.10.27';
 import type { Workspace } from '../state/workspace';
+import { hasLargeWorkspaceDraft, removeLargeWorkspaceDraft } from './large-workspace-draft-2026.12.12';
 
 /** 项目文件格式标识，用于区分「项目文件」和旧的「工作区备份 JSON」。 */
 export const PROJECT_FORMAT = 'perovskite-lab-project';
@@ -70,6 +71,7 @@ export function readDraft(key: string): string | null {
 
 export function clearDraft(key: string) {
   try {
+    if (hasLargeWorkspaceDraft(key)) removeLargeWorkspaceDraft(key);
     localStorage.removeItem(key);
   } catch {
     /* 隐私模式等场景下无法清理，忽略即可 */

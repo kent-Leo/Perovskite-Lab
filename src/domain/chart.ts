@@ -53,15 +53,20 @@ export function chartSVG(data: PlotData, style: ChartStyle, overlay?: ChartOverl
   const ps = data.series.flatMap((s) => s.points);
   if (!ps.length) throw new Error('暂无可绘制数据');
   const bar = !!data.categories, grouped = data.groupedBars, axes = chartAxes(style), fs = style.fontSize;
+  const scatterErrors = bar ? [] : data.series.flatMap((s) =>
+    s.kind === 'scatter' ? s.points.filter((p) => p.error != null) : []);
   if (grouped && (!bar || !data.series.every((series) => series.kind === 'bar')))
     throw new Error('分组柱状图需要分类和柱形系列');
   if (grouped && ps.some((p) => !Number.isFinite(p.y) || (p.error != null && (!Number.isFinite(p.error) || p.error < 0))))
     throw new Error('柱形数值和误差必须为有效数值，误差不能为负');
+  if (scatterErrors.some((p) => !Number.isFinite(p.error) || p.error! < 0))
+    throw new Error('散点误差必须为有效的非负数');
+  const errorPoints = grouped ? ps.filter((p) => p.error != null) : scatterErrors;
+  const errorLimits = errorPoints.flatMap((p) => [p.y - p.error!, p.y + p.error!]);
+  if (!errorLimits.every(Number.isFinite)) throw new Error('误差棒端点超出数值范围');
   if (grouped) {
     for (const key of ['barWidth', 'innerGap', 'groupGap', 'borderWidth', 'errorWidth', 'errorCapWidth', 'categoryAngle'] as const)
       if (!Number.isFinite(grouped[key]) || (key !== 'categoryAngle' && grouped[key] < 0)) throw new Error('分组图表尺寸必须为有效的非负数');
-    if (ps.some((p) => !Number.isFinite(p.y + (p.error ?? 0)) || !Number.isFinite(p.y - (p.error ?? 0))))
-      throw new Error('误差棒端点超出数值范围');
   }
   for (const axis of Object.values(axes)) {
     if (axis.step !== undefined && (!Number.isFinite(axis.step) || axis.step < 0))
@@ -70,15 +75,14 @@ export function chartSVG(data: PlotData, style: ChartStyle, overlay?: ChartOverl
         !Number.isFinite(axis.tickWidth) || axis.tickWidth < 0.5 || axis.tickWidth > 5)
       throw new Error('刻度长度须为 0–20，粗细须为 0.5–5');
   }
-  const xvals = ps.map((p) => p.x), yvals = ps.flatMap((p) =>
-    grouped && p.error != null ? [p.y - p.error, p.y + p.error] : [p.y]);
+  const xvals = ps.map((p) => p.x), yvals = [...ps.map((p) => p.y), ...errorLimits];
   let x0 = xvals.reduce((a, b) => Math.min(a, b), Infinity),
     x1 = xvals.reduce((a, b) => Math.max(a, b), -Infinity),
     y0 = yvals.reduce((a, b) => Math.min(a, b), 0),
     y1 = yvals.reduce((a, b) => Math.max(a, b), -Infinity);
   if (bar) { x0 = grouped ? -0.5 : -0.6; x1 = data.categories!.length - (grouped ? 0.5 : 0.4); }
   else if (x0 === x1) { x0 -= 1; x1 += 1; }
-  else if (data.series.some((s) => s.pointShape || s.arrows)) {
+  else if (scatterErrors.length > 0 || data.series.some((s) => s.pointShape || s.arrows)) {
     const pad = (x1 - x0) * 0.1; x0 -= pad; x1 += pad;
   }
   if (grouped) y1 = Math.max(0, y1);
@@ -216,6 +220,15 @@ export function chartSVG(data: PlotData, style: ChartStyle, overlay?: ChartOverl
       if (style.points || s.kind === 'scatter')
         for (const p of s.points) {
           const x = sx(p.x), y = sy(p.y), r = style.pointSize;
+          if (!bar && s.kind === 'scatter' && p.error != null) {
+            const high = sy(p.y + p.error), low = sy(p.y - p.error);
+            const cap = Math.max(3, r * 1.3);
+            out.push(`<g data-error-bar="true" data-series-index="${seriesIndex}">`);
+            line(x, high, x, low, s.color);
+            line(x - cap, high, x + cap, high, s.color);
+            line(x - cap, low, x + cap, low, s.color);
+            out.push('</g>');
+          }
           out.push(`<g data-point="true" opacity="${s.opacity ?? 1}">`);
           if (p.tooltip) out.push(`<title>${escapeXML(p.tooltip)}</title>`);
           if (s.arrows) {

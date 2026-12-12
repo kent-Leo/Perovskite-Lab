@@ -58,7 +58,7 @@ test('raw header name, comment and color drive the chart legend while checkboxes
   await expect(page.getByLabel('原始光谱 第 2 列颜色', { exact: true })).toHaveValue('#ff0000');
 });
 
-test('large raw tables scroll and select continuously beyond row 20', async ({ page }, info) => {
+test('large raw tables scroll and select continuously beyond row 20', async ({ page }) => {
   await page.goto('/');
   const raw = page.getByLabel('光谱工作台 原始光谱 工作表', { exact: true });
   await paste(
@@ -80,7 +80,6 @@ test('large raw tables scroll and select continuously beyond row 20', async ({ p
   await a20.focus();
   await a20.press('Shift+ArrowDown');
   await expect(raw.getByLabel('工作表当前选区')).toHaveText('A20:A21');
-  await raw.screenshot({ path: info.outputPath('连续工作表-2026.10.21.png') });
 });
 
 test('new blank workspace and demo reset replace the current raw plot', async ({ page }) => {

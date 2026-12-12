@@ -11,7 +11,6 @@ export default defineConfig({
       process.platform === 'darwin'
         ? { executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' }
         : {},
-    screenshot: 'only-on-failure',
   },
   reporter: 'list',
 });

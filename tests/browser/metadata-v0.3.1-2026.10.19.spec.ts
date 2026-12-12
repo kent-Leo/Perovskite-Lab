@@ -7,7 +7,7 @@ const sheets = [
   { page: 'gradient', name: '梯度配液', id: 'gradient', count: 7 },
 ] as const;
 
-test('every column supports persistent name, unit and comment edits across all four worksheets', async ({ page }, info) => {
+test('every column supports persistent name, unit and comment edits across all four worksheets', async ({ page }) => {
   await page.goto('/');
   await page.waitForTimeout(650);
   const before = await page.evaluate(() => {
@@ -24,9 +24,6 @@ test('every column supports persistent name, unit and comment edits across all f
       for (let column = 0; column < sheet.count; column++) {
         await inputs.nth(column).fill(`${sheet.id}-${column}-${['名称', 'μM', '备注'][field]}`);
       }
-    }
-    if (sheet.id === 'screening') {
-      await page.locator('.worksheet').screenshot({ path: info.outputPath('名称单位备注可编辑-v0.3.1-2026.10.19.png') });
     }
   }
   await page.waitForTimeout(650);

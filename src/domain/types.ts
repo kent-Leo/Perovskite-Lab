@@ -255,7 +255,7 @@ export interface GradientSettings {
   unit: string;
   targetUnit?: string;
 }
-export type WorkbookId = 'raw' | 'screening' | 'calibration' | 'gradient' | 'recognition';
+export type WorkbookId = 'raw' | 'screening' | 'calibration' | 'smartphone-detection' | 'gradient' | 'recognition';
 export interface WorkbookTab {
   id: string;
   name: string;

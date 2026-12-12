@@ -113,5 +113,3 @@ Vite 开发和 preview 服务均提供 `/api/ai/test` 与 `/api/ai/analyze`。Cl
 - [AI 自带密钥与光谱处理说明](docs/AI自带密钥与光谱处理-2026.10.24.md)
 - [多 sheet 工作簿与绘图](docs/多Sheet工作簿与分Sheet绘图-2026.10.22.md)
 - [表格编辑与行列插入](docs/表格键盘导航与行列插入-2026.10.22.md)
-
-![AI 处理预览与 Excel 导出](验证截图-AI-BYOK-2026.10.24/AI处理与导出-2026.10.24.png)

@@ -1,1 +1,3 @@
-export const APP_VERSION = '1.3.0';
+import packageData from '../package.json' with { type: 'json' };
+
+export const APP_VERSION = packageData.version;

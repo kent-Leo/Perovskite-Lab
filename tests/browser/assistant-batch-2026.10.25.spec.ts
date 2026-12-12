@@ -57,7 +57,6 @@ test('A/B/C 批量删除、预览无正式改动、二次确认、合并导出�
   await expect.poll(() => page.evaluate(() => !!localStorage.getItem('perovskite-lab-workspace-v1'))).toBe(true);
   const before = await page.evaluate(() => JSON.parse(localStorage.getItem('perovskite-lab-workspace-v1')!));
   expect(before.workbooks.raw.tabs.some((t: { name: string }) => t.name.includes('_AI处理'))).toBe(false);
-  await page.screenshot({ path: 'test-results/批量编辑-确认前-2026.10.25.png', fullPage: true });
   await confirm(page);
   const wb = await workbook(page);
   expect(wb.SheetNames).toEqual(['汇总_处理后','汇总_原始','A.TXT','B.TXT','C.TXT','修改记录','处理参数']);
@@ -85,7 +84,6 @@ test('A/B/C 批量删除、预览无正式改动、二次确认、合并导出�
   expect(XLSX.utils.sheet_to_json(redo.Sheets['汇总_处理后'])).toHaveLength(750);
   const rawValues = (rows: Record<string, unknown>[]) => rows.map(r => [r.文件ID,r.波长_nm,r.原始强度,r.源文件行号]);
   expect(rawValues(XLSX.utils.sheet_to_json(redo.Sheets['汇总_原始']))).toEqual(rawValues(raw));
-  await page.screenshot({ path: 'test-results/批量编辑-确认后-2026.10.25.png', fullPage: true });
 });
 
 test('批量屏蔽与指定点修改、主峰单独授权、原始值完整', async ({ page }) => {
@@ -146,7 +144,6 @@ test('无效 AI 操作拒绝且没有预览；手机批量界面无横向溢出'
   await expect(region).toContainText('包含未授权字段');
   await expect(region.getByRole('button', { name: '应用建议并生成预览', exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: 'test-results/批量编辑-手机端-2026.10.25.png', fullPage: true });
 });
 
 test('合并自动同步后撤销、重做及单文件更新保留其他文件', async ({ page }) => {

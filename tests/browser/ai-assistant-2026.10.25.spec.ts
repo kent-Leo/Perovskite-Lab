@@ -1,11 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
-import { readFileSync, mkdirSync } from 'node:fs';
-import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import * as XLSX from 'xlsx';
-
-const SHOT_DIR = path.resolve('test-results/AI光谱助手-2026.10.25');
-mkdirSync(SHOT_DIR, { recursive: true });
-const shot = (name: string) => path.join(SHOT_DIR, `${name}-2026.10.25.png`);
 
 const gaussian = (x: number, centre: number, sigma: number, height: number) =>
   height * Math.exp(-0.5 * ((x - centre) / sigma) ** 2);
@@ -110,7 +105,6 @@ test('F-7100 上传、对话、AI 分类、确认、Excel 与 Sheet 同步', asy
   // Confirm: default auto-sync creates a new Sheet.
   await region.getByRole('button', { name: '确认处理结果' }).click();
   await expect(region).toContainText('已同步到 Sheet「测试样品(FDS)_AI处理」');
-  await page.screenshot({ path: shot('对话与同步结果'), fullPage: true, animations: 'disabled' });
 
   // Independent Excel export uses the confirmed result.
   const downloadPromise = page.waitForEvent('download');
@@ -149,7 +143,6 @@ test('F-7100 上传、对话、AI 分类、确认、Excel 与 Sheet 同步', asy
     }),
   ).toBeVisible();
   await expect(page.getByTestId('spectra-chart').locator('polyline')).toHaveCount(1);
-  await page.screenshot({ path: shot('同步后的光谱工作台'), fullPage: true, animations: 'disabled' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
@@ -181,5 +174,4 @@ test('390px 手机端可直接上传与查看图表', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
-  await page.screenshot({ path: shot('手机端'), fullPage: true, animations: 'disabled' });
 });

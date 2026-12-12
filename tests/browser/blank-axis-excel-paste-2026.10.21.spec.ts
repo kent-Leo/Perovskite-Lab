@@ -38,7 +38,6 @@ for (const header of [false, true]) {
     await expect(chart.locator('[data-axis="top"]')).toHaveCount(1);
     await expect(chart.locator('[data-axis="right"]')).toHaveCount(1);
     await expect(page.getByText('undefined is not iterable', { exact: false })).toHaveCount(0);
-    await chart.screenshot({ path: info.outputPath(`Excel粘贴绘图-${header ? '含列名' : '纯数值'}-2026.10.21.png`) });
     if (header) {
       for (const format of ['SVG', 'PNG', 'PDF']) {
         const download = page.waitForEvent('download');

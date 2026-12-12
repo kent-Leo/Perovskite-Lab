@@ -44,6 +44,7 @@ import { sheetChartTitle, type CalibrationSheetPayload } from '../domain/workboo
 import { exportExcel } from '../services/download';
 import { CalibrationInverse } from '../components/CalibrationInverse-2026.12.6';
 import { createCalibrationInverseState } from '../domain/calibration-inverse-state-2026.12.6';
+import { linearCalibrationChart } from '../domain/calibration-fit-chart-2026.12.12';
 
 /** Page default chart title used when a sheet has no title of its own. */
 const BASE_TITLE = '浓度–响应校准曲线';
@@ -61,10 +62,6 @@ interface CalibrationChartResult {
   /** 散点 + 拟合线图数据（含 annotation）；未完成拟合时为 null。 */
   data: PlotData | null;
   error: string;
-}
-
-function equationOf(fit: Fit): string {
-  return `y = ${fmt(fit.slope, 5)}x ${fit.intercept < 0 ? '−' : '+'} ${fmt(Math.abs(fit.intercept), 5)}`;
 }
 
 /**
@@ -100,34 +97,10 @@ function calibrationChart(
     const used = points.filter(
       (p) => (min === null || p.x >= min) && (max === null || p.x <= max),
     );
-    const fit = regress(used),
-      equation = equationOf(fit);
     return {
-      fit,
+      ...linearCalibrationChart(used, style),
       used,
       points,
-      equation,
-      data: {
-        series: [
-          {
-            name: '测量值',
-            color: style.primaryColor ?? '#258873',
-            kind: 'scatter' as const,
-            points: used,
-          },
-          {
-            name: '线性拟合',
-            color: style.secondaryColor ?? '#b6873f',
-            // The fit line endpoints are derived, not measured data points.
-            showPointValues: false,
-            points: [
-              { x: fit.min, y: fit.slope * fit.min + fit.intercept },
-              { x: fit.max, y: fit.slope * fit.max + fit.intercept },
-            ],
-          },
-        ],
-        annotation: `${equation}    R² = ${fmt(fit.r2, 6)}`,
-      },
       error: '',
     };
   } catch (e) {

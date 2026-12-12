@@ -25,11 +25,11 @@ export type DesktopBootstrap = {
  *    桌面端首次升级时沿用旧版 localStorage 工作区，不让已有数据丢失。
  * 任何情况下项目文件解析失败都不会顶替当前工作区。
  */
-export function bootstrapDesktopProject(): DesktopBootstrap {
+export function bootstrapDesktopProject(indexedDraft?: string): DesktopBootstrap {
   if (!desktopProject) return { dirty: false, projectPath: null, error: '' };
   const initial = desktopProject.initial ?? { path: null, explicit: false };
   const storageKey = draftStorageKey(initial.path);
-  const draft = initial.explicit ? null : readDraft(storageKey);
+  const draft = initial.explicit ? null : indexedDraft ?? readDraft(storageKey);
   if (draft) {
     try {
       return {

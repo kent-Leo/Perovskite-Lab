@@ -21,8 +21,11 @@ import {
   seedSheetChartTitles,
   type CalibrationSheetPayload,
   type GradientSheetPayload,
+  type SmartphoneSheetPayload,
   type WorkbookHost,
 } from '../domain/workbook';
+import { normalizeSmartphoneSheet } from '../domain/smartphone-detection-2026.12.12';
+import { writeWorkspaceDraft } from '../services/large-workspace-draft-2026.12.12';
 export type WorksheetId = 'raw' | 'samples' | 'screening' | 'calibration' | 'gradient';
 export interface Workspace extends WorkbookHost {
   // Column header metadata keyed by sheet id ('raw', 'screening', new sheet ids…).
@@ -243,7 +246,13 @@ const KEY = 'perovskite-lab-workspace-v1';
  * 单位归一、补齐多 sheet 结构、把旧版共享图表标题灌到各 sheet。
  */
 export function prepareWorkspace(w: Workspace): Workspace {
-  return migrateSheetChartTitles(ensureWorkbooks(normalizeWorkspaceUnits(w)));
+  const prepared = ensureWorkbooks(normalizeWorkspaceUnits(w));
+  const phoneBook = prepared.workbooks['smartphone-detection'];
+  phoneBook.store = Object.fromEntries(Object.entries(phoneBook.store).map(([id, payload]) => [
+    id, { smartphone: normalizeSmartphoneSheet((payload as SmartphoneSheetPayload).smartphone, prepared.calUnit) },
+  ]));
+  prepared.smartphone = normalizeSmartphoneSheet(prepared.smartphone, prepared.calUnit);
+  return migrateSheetChartTitles(prepared);
 }
 
 function load(storageKey: string): Workspace {
@@ -274,10 +283,12 @@ type ContextValue = {
   notify: (s: string) => void;
   /** 当前工作区自上次保存项目文件以来是否有修改。 */
   dirty: boolean;
+  /** Invalidates history and pending image work when the entire project changes. */
+  projectRevision: number;
   /** 整体替换工作区（打开项目 / 新建项目 / 载入示例）。 */
   replaceWorkspace: (next: Workspace, options?: { dirty?: boolean; storageKey?: string }) => void;
   /** 保存成功后重置未保存标记。 */
-  markSaved: () => void;
+  markSaved: (saved?: Workspace) => void;
   /** 项目身份变化（另存为）后切换自动保存草稿的键。 */
   setStorageKey: (key: string) => void;
 };
@@ -287,6 +298,7 @@ export function WorkspaceProvider({
   initialWorkspace,
   storageKey,
   initialDirty = false,
+  initialStorageError = '',
 }: {
   children: ReactNode;
   /** 首帧使用的工作区；缺省时读取浏览器自动保存。 */
@@ -294,20 +306,20 @@ export function WorkspaceProvider({
   /** 自动保存键；桌面端按项目身份区分，浏览器沿用旧键。 */
   storageKey?: string;
   initialDirty?: boolean;
+  initialStorageError?: string;
 }) {
   const keyRef = useRef(storageKey ?? KEY);
   const initialRef = useRef<Workspace | null>(null);
   if (!initialRef.current) initialRef.current = initialWorkspace ?? load(keyRef.current);
   // 已落盘（或从未修改）的工作区快照：与它相同就不必写草稿，避免覆盖/串用项目文件内容。
-  const savedSnapshot = useRef<string | null>(
-    initialWorkspace && !initialDirty ? JSON.stringify(initialRef.current) : null,
-  );
+  const savedSnapshot = useRef<Workspace | null>(initialWorkspace && !initialDirty ? initialRef.current : null);
   const wRef = useRef(initialRef.current);
   /** 保存 / 切换项目后作废尚未触发的草稿写入，避免刚保存又写回旧草稿。 */
   const writeGeneration = useRef(0);
   const [w, setW] = useState(() => initialRef.current!),
-    [storageError, setStorageError] = useState(''),
+    [storageError, setStorageError] = useState(initialStorageError),
     [dirty, setDirty] = useState(initialDirty),
+    [projectRevision, setProjectRevision] = useState(0),
     [notice, setNotice] = useState('');
   wRef.current = w;
   const update = useCallback(
@@ -327,33 +339,40 @@ export function WorkspaceProvider({
     writeGeneration.current += 1;
     const value = ensureWorkbooks(next);
     const nextDirty = options?.dirty ?? false;
-    savedSnapshot.current = nextDirty ? null : JSON.stringify(value);
+    savedSnapshot.current = nextDirty ? null : value;
     setW(value);
     setDirty(nextDirty);
+    setProjectRevision((revision) => revision + 1);
   }, []);
-  const markSaved = useCallback(() => {
-    savedSnapshot.current = JSON.stringify(wRef.current);
+  const markSaved = useCallback((saved = wRef.current) => {
+    savedSnapshot.current = saved;
     writeGeneration.current += 1;
-    setDirty(false);
+    const editedDuringSave = saved !== wRef.current;
+    setDirty(editedDuringSave);
+    if (editedDuringSave) setW((current) => ({ ...current }));
   }, []);
   const setStorageKey = useCallback((key: string) => {
     keyRef.current = key;
   }, []);
   useEffect(() => {
-    const text = JSON.stringify(w);
     // 没有未保存修改时不留草稿：正式项目文件才是内容的唯一来源。
-    if (savedSnapshot.current === text) return;
+    if (savedSnapshot.current === w) return;
     const generation = writeGeneration.current;
+    const key = keyRef.current;
+    let active = true;
+    const isCurrent = () => active && generation === writeGeneration.current && key === keyRef.current;
     const timer = window.setTimeout(() => {
-      if (generation !== writeGeneration.current) return;
-      try {
-        localStorage.setItem(keyRef.current, text);
-        setStorageError('');
-      } catch {
-        setStorageError('浏览器存储已满，本次修改仅保留在当前页面。请导出数据备份。');
-      }
+      if (!isCurrent()) return;
+      void writeWorkspaceDraft(key, JSON.stringify(w), isCurrent).then(() => {
+        if (isCurrent()) setStorageError('');
+      }).catch(() => {
+        if (isCurrent()) setStorageError('无法保存本地草稿。本次修改保留在当前页面，请保存项目或导出备份。');
+      });
     }, 500);
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [w]);
   useEffect(() => {
     if (notice) {
@@ -370,6 +389,7 @@ export function WorkspaceProvider({
         notice,
         notify: setNotice,
         dirty,
+        projectRevision,
         replaceWorkspace,
         markSaved,
         setStorageKey,

@@ -1,10 +1,4 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
-import path from 'node:path';
-
-const SHOT_DIR = path.resolve('验证截图-v0.7.0-2026.10.24');
-mkdirSync(SHOT_DIR, { recursive: true });
-const shot = (name: string) => path.join(SHOT_DIR, `${name}-v0.7.0-2026.10.24.png`);
 
 const STORAGE_KEY = 'perovskite-lab-workspace-v1';
 
@@ -98,11 +92,6 @@ test('光谱工作台: 方向键导航、全选键入、逐字 Backspace 与 Del
   expect(await focused(page)).toMatchObject({ value: '500', start: 0, end: 3 });
   await page.keyboard.press('Backspace');
   await expect(rawCell(page, 2, 1)).toHaveValue('50');
-  await page.screenshot({
-    path: shot('逐字删除与方向键导航'),
-    fullPage: true,
-    animations: 'disabled',
-  });
   await page.keyboard.press('Backspace');
   await expect(rawCell(page, 2, 1)).toHaveValue('5');
   await page.keyboard.press('Backspace');
@@ -148,12 +137,6 @@ test('光谱工作台: 任意位置插入行/列、列映射与重绘、刷新�
   await expect(panel).toContainText('可绘制 2 条光谱 · 4 个数据点');
   await panel.getByRole('button', { name: '根据表格绘图', exact: true }).click();
   await expect(page.getByTestId('spectra-chart').locator('polyline')).toHaveCount(2);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({
-    path: shot('任意位置插入列后的光谱表'),
-    fullPage: true,
-    animations: 'disabled',
-  });
 
   // Persisted mapping and column→spectrum keys shifted by one, data unchanged.
   await page.waitForTimeout(700);
@@ -199,12 +182,6 @@ test('光谱工作台: 任意位置插入行/列、列映射与重绘、刷新�
   await expect(rawCell(page, 2, 1)).toHaveValue('nm');
   await expect(rawCell(page, 3, 1)).toHaveValue('500');
   await expect(panel).toContainText('可绘制 2 条光谱 · 4 个数据点');
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({
-    path: shot('光谱工作台插入行'),
-    fullPage: true,
-    animations: 'disabled',
-  });
   await panel.getByRole('button', { name: '根据表格绘图', exact: true }).click();
   await expect(page.getByTestId('spectra-chart').locator('polyline')).toHaveCount(2);
 
@@ -246,11 +223,6 @@ test('对象筛选: 任意位置插入行、图表恢复与切 sheet/刷新保�
   await expect(page.getByRole('alert')).toContainText('对象 7 的强度不是有效数值');
   await page.getByLabel('对象强度 2', { exact: true }).fill('5000');
   await expect(page.getByTestId('screening-chart')).toBeVisible();
-  await page.screenshot({
-    path: shot('对象筛选插入行'),
-    fullPage: true,
-    animations: 'disabled',
-  });
 
   // Survives switching sheets and reloading.
   await page.getByLabel('新建 sheet', { exact: true }).click();
@@ -286,11 +258,6 @@ test('校准与检出限: 任意位置插入行、拟合恢复与切 sheet/刷�
   await page.getByLabel('校准强度 2', { exact: true }).fill('11000');
   await expect(page.getByTestId('calibration-chart')).toBeVisible();
   await expect(page.getByTestId('calibration-chart').locator('circle')).toHaveCount(7);
-  await page.screenshot({
-    path: shot('校准插入行'),
-    fullPage: true,
-    animations: 'disabled',
-  });
 
   await page.getByLabel('新建 sheet', { exact: true }).click();
   await expect(sheetTab(page, 'Sheet 2')).toHaveAttribute('aria-pressed', 'true');
@@ -317,11 +284,6 @@ test('浓度梯度: 插入行（含首行前导空行）与切 sheet/刷新保�
   await expect(page.getByLabel('梯度目标浓度 2', { exact: true })).toHaveValue('');
   await expect(page.getByLabel('梯度目标浓度 3', { exact: true })).toHaveValue('0.1');
   await expect(targets).toHaveValue('0\n\n0.1\n0.5\n1\n2\n5\n10');
-  await page.screenshot({
-    path: shot('浓度梯度插入行'),
-    fullPage: true,
-    animations: 'disabled',
-  });
 
   // Fill the draft row, then insert above the first row: a leading blank row is kept.
   await page.getByLabel('梯度目标浓度 2', { exact: true }).fill('0.2');

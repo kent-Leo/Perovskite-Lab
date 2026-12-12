@@ -10,6 +10,7 @@ test.beforeEach(async ({ page }) => {
 test('displays version, edits data and restores derived results with undo/redo', async ({
   page,
 }) => {
+  await expect(page).toHaveTitle(`Origin 式工作表 v${APP_VERSION} · Perovskite Lab`);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(`v${APP_VERSION}`);
   await page.getByRole('textbox', { name: 'Sheet1 B1', exact: true }).fill('120');
   await expect(page.getByLabel('Sheet1 D1', { exact: true })).toHaveText('80');

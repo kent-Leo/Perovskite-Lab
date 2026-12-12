@@ -3,8 +3,7 @@ import { versionTag } from './version-tag-2026.11.5';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-const evidence = path.resolve(process.env.LAB_EVIDENCE_DIR || 'docs/验收-多探针图表-v0.9.2-2026.10.29');
-mkdirSync(evidence, { recursive: true });
+const evidence = path.resolve(process.env.LAB_EVIDENCE_DIR || 'test-results/recognition-paper-charts-v0.9.2-2026.10.29');
 const moduleOf = (page: Page) => page.getByTestId('recognition-module');
 const scores = (page: Page) => page.getByTestId('recognition-scores-chart');
 const tree = (page: Page) => page.getByTestId('recognition-tree-chart');
@@ -69,7 +68,6 @@ test('paper PCA uses one chemical label per ion and keeps all true scores across
     await assertFigureBounds(root);
   }
   expect(await root.locator('[data-point] title').allTextContents()).toEqual(metadata);
-  await root.screenshot({ path: path.join(evidence, 'PCA-组标签与多形状-2026.10.29.png') });
 });
 
 test('horizontal tree keeps six replicas and original merge heights, with only ion formulas visible', async ({ page }) => {
@@ -96,7 +94,6 @@ test('horizontal tree keeps six replicas and original merge heights, with only i
   expect(Math.max(...geometry.ratios)).toBeLessThan(1e-12); expect(geometry.rightward).toBe(true);
   expect(new Set(geometry.strokes)).toEqual(new Set(['#252525']));
   geometry.labels.slice(1).forEach((box, i) => expect(box.top).toBeGreaterThan(geometry.labels[i].bottom));
-  await root.screenshot({ path: path.join(evidence, 'Ward-水平树状图-2026.10.29.png') });
 });
 
 test('paired desktop layout stacks on mobile and keeps independent downloads and shared typography', async ({ page }) => {
@@ -114,7 +111,6 @@ test('paired desktop layout stacks on mobile and keeps independent downloads and
   await expect(tree(page).locator('svg')).toHaveAttribute('font-family', /Times New Roman/);
   await expect(tree(page).locator('[data-leaf-label]').first()).toHaveAttribute('font-size', '20');
   await panels.first().getByRole('button', { name: '样式', exact: true }).click();
-  await layout.screenshot({ path: path.join(evidence, '双图-桌面端-2026.10.29.png') });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(350); // Let the existing sidebar's responsive transition finish before visual QA.
   const mobileA = await scores(page).boundingBox(), mobileB = await tree(page).boundingBox();
@@ -122,7 +118,6 @@ test('paired desktop layout stacks on mobile and keeps independent downloads and
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   await assertLabels(scores(page));
   await assertFigureBounds(scores(page));
-  await layout.screenshot({ path: path.join(evidence, '双图-移动端-2026.10.29.png') });
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('perovskite-lab-workspace-v1') || '{}').recognition?.settings.chartLayout)).toBe('paired');
   await page.reload(); await expect(scores(page)).toBeVisible(); await expect(tree(page)).toBeVisible();
   await selectChart(page, 'PCA 载荷图'); await expect(page.getByTestId('recognition-loadings-chart').locator('[data-point]')).toHaveCount(3);
@@ -147,7 +142,6 @@ test('crowded scores, large fonts and long labels remain bounded without collisi
   await expect(scores(page).locator('[data-point]')).toHaveCount(36);
   await expect(scores(page).locator('[data-ion-label]')).toHaveCount(12);
   await assertLabels(scores(page));
-  await scores(page).screenshot({ path: path.join(evidence, 'PCA-密集标签避让-2026.10.29.png') });
   await selectChart(page, '层次聚类树状图');
   await moduleOf(page).getByLabel('字体', { exact: true }).selectOption('Perovskite Lab Sans');
   const leaves = await tree(page).locator('[data-leaf-label]').evaluateAll((els) => els.map((n) => {
@@ -158,6 +152,7 @@ test('crowded scores, large fonts and long labels remain bounded without collisi
 });
 
 test('SVG geometry equals the preview and PNG pixels equal the exported SVG raster', async ({ page }) => {
+  mkdirSync(evidence, { recursive: true });
   await demo(page);
   const comparisons: { chart: string; sameGeometry: boolean; changedFraction: number }[] = [];
   for (const [name, id] of [['PCA 得分图', 'scores'], ['层次聚类树状图', 'tree']]) {

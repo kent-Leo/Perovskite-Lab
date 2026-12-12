@@ -1,0 +1,279 @@
+.smartphone-image-editor {
+  container-type: inline-size;
+}
+
+.smartphone-import,
+.smartphone-photo-head,
+.smartphone-roi-editor,
+.smartphone-editor-actions,
+.smartphone-editor-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.smartphone-import {
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 20px;
+  background: #f8faf8;
+}
+
+.smartphone-import p,
+.smartphone-editor-hint,
+.smartphone-photo-details small {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.smartphone-import p {
+  margin-top: 4px;
+}
+
+.smartphone-editor-message {
+  margin: 12px 20px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.smartphone-photo-list,
+.smartphone-roi-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.smartphone-photo-list {
+  padding: 12px 20px 0;
+}
+
+.smartphone-roi-list {
+  padding-top: 8px;
+}
+
+.smartphone-photo-list button,
+.smartphone-roi-list button {
+  max-width: min(100%, 220px);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.smartphone-photo-list button span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.smartphone-photo-list button img {
+  width: 29px;
+  height: 24px;
+  border-radius: 3px;
+  object-fit: cover;
+  flex: none;
+}
+
+.smartphone-photo-list button,
+.smartphone-roi-list button,
+.smartphone-editor-tools button,
+.smartphone-roi-editor button {
+  padding: 7px 10px;
+}
+
+.smartphone-image-editor button[aria-pressed='true'] {
+  background: #e8f4ee;
+  border-color: #7eac9a;
+  color: #145e4c;
+}
+
+.smartphone-photo-stage {
+  padding: 12px 20px 16px;
+}
+
+.smartphone-photo-head {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.smartphone-photo-details {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.smartphone-photo-details strong {
+  font-size: 0.88rem;
+}
+
+.smartphone-photo-head .smartphone-icon-button {
+  width: 35px;
+  height: 35px;
+  padding: 0;
+}
+
+.smartphone-editor-tools {
+  margin-bottom: 8px;
+}
+
+.smartphone-stage {
+  display: block;
+  width: 100%;
+  height: clamp(245px, 44vh, 470px);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #1a2825;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.smartphone-stage:focus-visible {
+  outline: 3px solid #76b7a3;
+  outline-offset: 2px;
+}
+
+.smartphone-stage:active {
+  cursor: grabbing;
+}
+
+.smartphone-stage--rectangle,
+.smartphone-stage--rectangle:active,
+.smartphone-stage--circle,
+.smartphone-stage--circle:active {
+  cursor: crosshair;
+}
+
+.smartphone-roi {
+  fill: transparent;
+  stroke: var(--roi-color, #f2d183);
+  stroke-width: 2;
+}
+
+.smartphone-roi--blank {
+  --roi-color: #86e3b5;
+}
+.smartphone-roi--background {
+  --roi-color: #a6e1f9;
+}
+.smartphone-roi--standard {
+  --roi-color: #f4abef;
+}
+.smartphone-roi--unknown {
+  --roi-color: #f2d183;
+}
+
+.smartphone-stage--select .smartphone-roi {
+  cursor: move;
+}
+
+.smartphone-roi--selected {
+  fill: rgb(246 251 249 / 12%);
+  stroke-width: 3;
+}
+
+.smartphone-roi--preview {
+  fill: rgb(246 251 249 / 16%);
+  stroke: #e5fff4;
+  stroke-dasharray: 5 3;
+  pointer-events: none;
+}
+
+.smartphone-roi-handle {
+  fill: white;
+  stroke: #203c34;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.smartphone-roi-hit-target {
+  fill: transparent;
+  cursor: nwse-resize;
+}
+
+.smartphone-roi-dot {
+  width: 9px;
+  height: 9px;
+  background: var(--roi-color);
+  border: 1px solid #52665c;
+  border-radius: 50%;
+  flex: none;
+}
+
+.smartphone-editor-hint {
+  padding-top: 7px;
+  line-height: 1.45;
+}
+
+.smartphone-roi-editor {
+  align-items: end;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+
+.smartphone-roi-editor-fields {
+  display: grid;
+  flex: 1 1 530px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr));
+  min-width: 0;
+  gap: 8px;
+}
+
+.smartphone-camera {
+  width: min(560px, calc(100% - 24px));
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+  color: var(--deep);
+}
+
+.smartphone-camera::backdrop {
+  background: rgb(20 47 41 / 65%);
+}
+
+.smartphone-camera video {
+  display: block;
+  width: 100%;
+  max-height: 52vh;
+  margin: 10px 0;
+  background: #1a2825;
+  border-radius: 6px;
+}
+
+.smartphone-camera .smartphone-editor-actions {
+  justify-content: end;
+}
+
+@container (max-width: 540px) {
+  .smartphone-import,
+  .smartphone-photo-stage {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .smartphone-photo-list {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+
+@media (pointer: coarse) {
+  .smartphone-photo-head .smartphone-icon-button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .smartphone-editor-tools button,
+  .smartphone-roi-list button,
+  .smartphone-photo-list button,
+  .smartphone-editor-actions button {
+    min-height: 44px;
+  }
+
+  .smartphone-roi-editor-fields .field input,
+  .smartphone-roi-editor-fields .field select {
+    font-size: 16px;
+  }
+}

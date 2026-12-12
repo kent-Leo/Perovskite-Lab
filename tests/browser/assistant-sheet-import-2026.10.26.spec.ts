@@ -47,13 +47,11 @@ for (const mode of ['combined', 'separate']) {
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(region.getByLabel('多文件导入方式')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.screenshot({ path: `test-results/多文件导入-${mode}-2026.10.26.png`, fullPage: true });
     await page.setViewportSize({ width: 1440, height: 1050 });
     await region.getByRole('button', { name: /前往光谱工作台查看/ }).click();
     const replot = page.getByRole('button', { name: '根据表格绘图', exact: true });
     await expect(replot).toBeEnabled();
     await replot.click();
     await expect(page.getByTestId('spectra-chart').locator('polyline')).toHaveCount(mode === 'combined' ? 2 : 1);
-    await page.screenshot({ path: `test-results/处理后光谱-${mode}-2026.10.26.png`, fullPage: true });
   });
 }

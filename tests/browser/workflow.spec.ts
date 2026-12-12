@@ -58,7 +58,6 @@ test('spectra, editing, normalization and three exports', async ({ page }, info)
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await expect(page.getByTestId('spectra-chart').locator('polyline')).toHaveCount(6);
-  await page.screenshot({ path: info.outputPath('desktop-2026.10.1.png'), fullPage: true });
   await page.getByRole('button', { name: '单条光谱', exact: true }).click();
   await expect(page.getByTestId('spectra-chart').locator('polyline')).toHaveCount(1);
   await page.getByLabel('归一化', { exact: true }).check();
@@ -162,7 +161,7 @@ test('two-column object CSV maps automatically and provides a downloadable forma
   await page.getByLabel('响应方式', { exact: true }).selectOption('F');
   await expect(page.getByTestId('screening-chart')).toContainText('Cd2+');
 });
-test('instrument CSV detects data after notes and blank rows', async ({ page }, info) => {
+test('instrument CSV detects data after notes and blank rows', async ({ page }) => {
   await page.getByLabel('选择数据文件').setInputFiles({
     name: '仪器数据-2026.10.1.csv',
     mimeType: 'text/csv',
@@ -172,7 +171,6 @@ test('instrument CSV detects data after notes and blank rows', async ({ page }, 
   await expect(dialog.getByLabel('起始行', { exact: true })).toHaveValue('3');
   await expect(dialog).toContainText('可导入 1 条光谱');
   await dialog.getByText('查看 CSV 格式与下载模板', { exact: true }).click();
-  await page.screenshot({ path: info.outputPath('CSV导入预览-2026.10.1.png'), fullPage: true });
   await dialog.getByRole('button', { name: '确认导入', exact: true }).click();
   await expect(page.getByTestId('spectra-chart').locator('polyline')).toHaveCount(1);
 });
@@ -240,7 +238,6 @@ test('custom objects, baseline guards and gradient Excel', async ({ page }, info
   await expect(page.getByRole('alert')).toContainText('请指定');
   await page.getByLabel('响应方式', { exact: true }).selectOption('F');
   await expect(page.getByTestId('screening-chart')).toBeVisible();
-  await page.screenshot({ path: info.outputPath('screening-2026.10.1.png'), fullPage: true });
   await page.getByRole('link', { name: '浓度梯度', exact: true }).click();
   await page.getByLabel('固定添加体积 / mL', { exact: true }).fill('1');
   await expect(page.locator('tbody tr').nth(3)).toContainText('8.9');
@@ -254,7 +251,7 @@ test('custom objects, baseline guards and gradient Excel', async ({ page }, info
   await page.getByLabel('目标浓度', { exact: true }).fill('200');
   await expect(page.getByRole('alert')).toContainText('目标浓度应在');
 });
-test('calibration range, negative slope LOD, units and invalid inputs', async ({ page }, info) => {
+test('calibration range, negative slope LOD, units and invalid inputs', async ({ page }) => {
   await page.getByRole('link', { name: '校准与检出限', exact: true }).click();
   await page.getByLabel('响应方式', { exact: true }).selectOption('F');
   await expect(page.locator('.lod-results')).toBeVisible();
@@ -266,11 +263,10 @@ test('calibration range, negative slope LOD, units and invalid inputs', async ({
   await page.getByLabel('浓度单位', { exact: true }).selectOption('nmol/L');
   await expect(page.getByLabel('校准浓度 2', { exact: true })).toHaveValue('1000');
   await expect(page.getByLabel('拟合上限', { exact: true })).toHaveValue('2000');
-  await page.screenshot({ path: info.outputPath('calibration-2026.10.1.png'), fullPage: true });
   await page.getByLabel('标准差 σ', { exact: false }).fill('0');
   await expect(page.getByRole('alert')).toContainText('σ 必须大于 0');
 });
-test('mobile layouts expose navigation and stay within the viewport', async ({ page }, info) => {
+test('mobile layouts expose navigation and stay within the viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole('button', { name: '打开导航', exact: true })).toBeVisible();
   for (const name of ['光谱工作台', '对象筛选', '校准与检出限', '浓度梯度']) {
@@ -282,10 +278,5 @@ test('mobile layouts expose navigation and stay within the viewport', async ({ p
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
       true,
     );
-    await page.screenshot({
-      path: info.outputPath(`${name}-mobile-2026.10.1.png`),
-      fullPage: true,
-      animations: 'disabled',
-    });
   }
 });

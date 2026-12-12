@@ -91,6 +91,13 @@ async function groupedState(win, expectedName, expectedValues) {
   if (errors !== 2) fail(`项目重开后的误差棒数量异常 ${errors}`);
 }
 
+async function smartphoneState(win) {
+  await win.getByRole('link', { name: '智能手机检测', exact: true }).click();
+  await until(async () => (await win.getByTestId('smartphone-concentration').allTextContents())[0] === '20', '手机检测浓度 x');
+  if ((await win.getByLabel('方程参数 a', { exact: true }).inputValue()) !== '2') fail('重开项目未恢复手机检测方程');
+  if ((await win.getByTestId('smartphone-G').textContent()) !== '40') fail('重开项目未恢复手机检测 RGB');
+}
+
 await Promise.all(
   [projectA, projectB, projectBroken, userDataDir, importUserDataDir].map((target) =>
     rm(target, { force: true, recursive: true }),
@@ -111,7 +118,6 @@ try {
   const version = await app.evaluate(({ app: electronApp }) => electronApp.getVersion());
   const title = await windowTitle(app);
   const origin = await win.evaluate(() => location.origin);
-  if (process.env.SHOT) await win.screenshot({ path: process.env.SHOT, fullPage: false });
   const font = await win.evaluate(async () => {
     const response = await fetch('./fonts/PerovskiteLabSong-Regular-2026.11.3.woff');
     return { ok: response.ok, bytes: (await response.arrayBuffer()).byteLength };
@@ -181,6 +187,23 @@ try {
     const clipboardData = new DataTransfer(); clipboardData.setData('text/plain', 'Cd²⁺\t1;;2;3\t0\t-3;-1;1');
     input.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
   });
+  await win.getByRole('link', { name: '智能手机检测', exact: true }).click();
+  const imageData = await win.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 32;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'rgb(60,40,20)';
+    ctx.fillRect(0, 0, 32, 32);
+    return canvas.toDataURL().split(',')[1];
+  });
+  await win.getByLabel('选择照片文件', { exact: true }).setInputFiles({
+    name: '手机检测-2026.12.12.png', mimeType: 'image/png', buffer: Buffer.from(imageData, 'base64'),
+  });
+  await win.getByRole('button', { name: '新增样品', exact: true }).click();
+  await win.getByLabel('方程参数 a', { exact: true }).fill('2');
+  await win.getByLabel('方程参数 b', { exact: true }).fill('0');
+  await win.getByRole('button', { name: '生成方程', exact: true }).click();
+  await smartphoneState(win);
   await win.getByRole('link', { name: '浓度梯度', exact: true }).click();
   await until(async () => (await windowTitle(app)).startsWith('*'), '未保存标记 *');
   await setDialog('__plabSavePath', projectA);
@@ -193,6 +216,9 @@ try {
   console.log(`  保存 A   ${savedA?.format ?? 'FAILED'} · stock=${savedA?.workspace?.gradient?.stock}`);
   if (savedA?.format !== 'perovskite-lab-project') fail('A.plab 不是项目文件格式');
   if (savedA?.workspace?.gradient?.stock !== '111') fail('A.plab 没有写入当前工作区数据');
+  const phone = savedA?.workspace?.smartphone;
+  if (phone?.photos[0]?.src?.split(',')[1] !== imageData) fail('A.plab 没有保留原始图像');
+  if (phone?.measurements[phone.rois[0]?.id]?.analysis?.channels?.G?.mean !== 40) fail('A.plab 没有保留手机检测 RGB');
   const savedGroup = savedA?.workspace?.groupedScreening;
   if (JSON.stringify(savedGroup?.categories[0]?.cells[savedGroup.series[0].id]?.replicates) !== JSON.stringify(['1', '', '2', '3'])) fail('项目未保留重复测量的空项');
   // v1.1.0 schema fixture: no new grouped fields, all legacy data retained.
@@ -200,6 +226,8 @@ try {
   legacy.appVersion = '1.1.0';
   delete legacy.workspace.groupedScreening;
   delete legacy.workspace.screeningChartType;
+  delete legacy.workspace.smartphone;
+  delete legacy.workspace.workbooks['smartphone-detection'];
   await writeFile(projectLegacy, JSON.stringify(legacy), 'utf8');
   if ((await windowTitle(app)).includes('*')) fail('保存后标题仍带未保存标记');
 
@@ -244,6 +272,7 @@ try {
   );
   await until(async () => (await stock.inputValue()) === '111', '打开 A 后加载 A 的实际内容');
   await groupedState(win, '项目 A 探针', '1;;2;3');
+  await smartphoneState(win);
   await win.getByRole('link', { name: '浓度梯度', exact: true }).click();
   if ((await projectOf(projectB))?.workspace?.gradient?.stock !== '333') fail('打开 A 时覆盖了 B.plab');
 
@@ -282,6 +311,7 @@ try {
   if (!startupTitle.startsWith(path.basename(projectA)))
     fail(`双击启动的窗口标题异常：${startupTitle}`);
   await groupedState(win2, '项目 A 探针', '1;;2;3');
+  await smartphoneState(win2);
 } finally {
   await appWithFile.close();
 }
@@ -314,6 +344,8 @@ try {
   if (await win.getByLabel('绘图类型', { exact: true }).inputValue() !== 'single') fail('v1.1.0 项目没有使用单系列默认值');
   await win.getByRole('link', { name: '浓度梯度', exact: true }).click();
   if (await win.getByLabel('母液浓度', { exact: true }).inputValue() !== '111') fail('旧项目被当前应用缓存覆盖');
+  await win.getByRole('link', { name: '智能手机检测', exact: true }).click();
+  if (await win.getByTestId('smartphone-result-row').count()) fail('旧项目不应继承其他项目的手机检测');
   console.log('  旧项目   v1.1.0 单系列默认值及原数据恢复通过');
 } finally { await legacyApp.close(); }
 
